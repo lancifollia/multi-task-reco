@@ -1,6 +1,5 @@
 import pytest
 import numpy as np
-import random
 from metric.auc import auc
 from sklearn import metrics as sklearn_metrics
 
@@ -8,7 +7,7 @@ from sklearn import metrics as sklearn_metrics
 def test_auc_hand_example():
     labels = [1, 0, 1, 0, 0]
     preds = [0.9, 0.3, 0.6, 0.7, 0.1]
-    assert np.isclose(auc(labels, preds), float(5) / 6)
+    assert np.isclose(auc(labels, preds), 5 / 6)
 
     preds = [0.5, 0.4, 0.6, 0.3, 0.2]
     assert np.isclose(auc(labels, preds), 1.0)
@@ -29,6 +28,7 @@ def test_auc_corner_case():
 
 def test_auc_compare_with_sklearn():
     n = 1000
-    labels = np.random.randint(0, 2, n)
-    preds = np.random.random(n)
+    rng = np.random.default_rng(42)
+    labels = (rng.random(n) < 0.02).astype(int)
+    preds = np.round(rng.random(n), 2)
     assert np.isclose(auc(labels, preds), sklearn_metrics.roc_auc_score(labels, preds))
