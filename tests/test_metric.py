@@ -1,10 +1,10 @@
 import pytest
 import numpy as np
-from metric import auc, log_loss
+from metric import auc, log_loss, pcoc
 from sklearn import metrics as sklearn_metrics
 
 
-def test_auc_hand_example():
+def test_auc_hand_examples():
     labels = [1, 0, 1, 0, 0]
     preds = [0.9, 0.3, 0.6, 0.7, 0.1]
     assert np.isclose(auc(labels, preds), 5 / 6)
@@ -47,3 +47,15 @@ def test_logloss_compare_with_sklearn():
     labels = (rng.random(n) < 0.02).astype(int)
     preds = rng.random(n)
     assert np.isclose(log_loss(labels, preds), sklearn_metrics.log_loss(labels, preds))
+
+def test_pcoc_hand_examples():
+    labels = [0, 1, 0]
+    preds = [0.1, 0.4, 0.2]
+    assert np.isclose(pcoc(labels, preds), 0.7)
+
+    preds = [0.2, 0.8, 0.4]
+    assert np.isclose(pcoc(labels, preds), 1.4)
+
+    labels = [0, 0, 0]
+    with pytest.raises(ValueError):
+        pcoc(labels, preds)

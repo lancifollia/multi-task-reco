@@ -17,6 +17,9 @@ def _validate_input(labels, preds):
     if labels.shape[0] == 0:
         raise ValueError('labels and preds must not be empty')
 
+    if np.any(preds < 0) or np.any(preds > 1):
+        raise ValueError('preds values must be ranged in [0,1]')
+
 
 def auc(labels, preds):
     labels = np.asarray(labels)
@@ -51,3 +54,18 @@ def log_loss(labels, preds):
     term1 = labels * np.log(preds)
     term2 = (1 - labels) * np.log(1 - preds)
     return -1 * (term1.sum() + term2.sum()) / labels.shape[0]
+
+
+def pcoc(labels, preds):
+    """PCOC: sum of predictions / sum of labels.
+    1.0 means the overall predicted level matches the observed level;
+    > 1 means over-prediction, < 1 means under-prediction."""
+    labels = np.asarray(labels)
+    preds = np.asarray(preds, dtype=np.float64)
+    _validate_input(labels, preds)
+
+    label_sum = labels.sum()
+    if label_sum == 0:
+        raise ValueError('at least one positive sample must exist')
+
+    return preds.sum() / label_sum
