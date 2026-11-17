@@ -1,6 +1,6 @@
 import pytest
 import numpy as np
-from metric.auc import auc
+from metric import auc
 from sklearn import metrics as sklearn_metrics
 
 
