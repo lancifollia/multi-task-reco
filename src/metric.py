@@ -85,14 +85,18 @@ def ece(labels, preds, n_bins=10):
 
     separators = np.quantile(preds, np.linspace(0, 1, n_bins+1))
     error = 0.0
+    cum = 0
     for i in range(n_bins):
         start_pos = np.searchsorted(preds, separators[i], side='left')
         end_side = 'left' if i != n_bins - 1 else 'right'
         end_pos = np.searchsorted(preds, separators[i+1], side=end_side)
         _labels = labels[start_pos:end_pos]
         _preds = preds[start_pos:end_pos]
+        cum += _preds.shape[0]
         if _preds.shape[0] == 0:
             continue
         error += (_preds.shape[0] / preds.shape[0]) * np.fabs(_preds.mean() - _labels.mean())
 
+    assert cum == preds.shape[0]
+        
     return error
