@@ -3,7 +3,7 @@ import numpy as np
 
 def _validate_input(labels, preds):
     if len(labels.shape) != 1 or len(preds.shape) != 1:
-        raise ValueError('only 1-D array can be supported')
+        raise ValueError('labels and preds must be 1-D arrays')
 
     if not np.isin(labels, [0, 1]).all():
         raise ValueError('labels must be 0 or 1')
@@ -15,7 +15,7 @@ def _validate_input(labels, preds):
         )
 
     if labels.shape[0] == 0:
-        raise ValueError('labels and preds must have not be empty')
+        raise ValueError('labels and preds must not be empty')
 
 
 def auc(labels, preds):

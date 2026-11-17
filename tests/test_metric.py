@@ -36,8 +36,6 @@ def test_auc_compare_with_sklearn():
 def test_logloss_corner_cases():
     labels = [1, 0]
     preds = [1.0, 1.0]
-    print(log_loss(labels, preds))
-    print(sklearn_metrics.log_loss(labels, preds))
     assert np.isclose(log_loss(labels, preds), sklearn_metrics.log_loss(labels, preds))
 
     preds = [0.0, 0.0]
