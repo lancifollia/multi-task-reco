@@ -1,20 +1,36 @@
 import numpy as np
 
 
-def auc(labels, preds):
-    if not np.isin(labels, [0, 1]).all():
-        raise ValueError('AUC: There is a label that is neither 0 nor 1.')
+def _validate_input(labels, preds):
+    if len(labels.shape) != 1 or len(preds.shape) != 1:
+        raise ValueError('only 1-D array can be supported')
 
+    if not np.isin(labels, [0, 1]).all():
+        raise ValueError('labels must be 0 or 1')
+
+    if labels.shape[0] != preds.shape[0]:
+        raise ValueError(
+            'labels and preds must have the same length'
+            f' (got {labels.shape[0]} labels, {preds.shape[0]} preds)'
+        )
+
+    if labels.shape[0] == 0:
+        raise ValueError('labels and preds must have not be empty')
+
+
+def auc(labels, preds):
     labels = np.asarray(labels)
     preds = np.asarray(preds, dtype=np.float64)
+    _validate_input(labels, preds)
+
     pos = preds[labels == 1]
     neg = preds[labels == 0]
     neg.sort()
 
-    if pos.size == 0 or neg.size == 0:
+    if pos.shape[0] == 0 or neg.shape[0] == 0:
         raise ValueError(
-            'AUC: the numbers of positive and negative samples must be greater than 0'
-            f' (got {pos.size} positive, {neg.size} negative).'
+            'auc: the numbers of positive and negative samples must be greater than 0'
+            f' (got {pos.shape[0]} positive, {neg.shape[0]} negative).'
         )
 
     left_indices = np.searchsorted(neg, pos, side='left')
@@ -22,4 +38,16 @@ def auc(labels, preds):
 
     wins = left_indices.sum()
     ties = (right_indices - left_indices).sum()
-    return (wins + 0.5 * ties) / (pos.size * neg.size)
+    return (wins + 0.5 * ties) / (pos.shape[0] * neg.shape[0])
+
+
+def log_loss(labels, preds):
+    labels = np.asarray(labels)
+    preds = np.asarray(preds, dtype=np.float64)
+    _validate_input(labels, preds)
+
+    eps = np.finfo(np.float64).eps
+    preds = np.clip(preds, eps, 1-eps)
+    term1 = labels * np.log(preds)
+    term2 = (1 - labels) * np.log(1 - preds)
+    return -1 * (term1.sum() + term2.sum()) / labels.shape[0]

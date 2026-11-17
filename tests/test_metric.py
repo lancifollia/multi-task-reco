@@ -1,6 +1,6 @@
 import pytest
 import numpy as np
-from metric import auc
+from metric import auc, log_loss
 from sklearn import metrics as sklearn_metrics
 
 
@@ -32,3 +32,20 @@ def test_auc_compare_with_sklearn():
     labels = (rng.random(n) < 0.02).astype(int)
     preds = np.round(rng.random(n), 2)
     assert np.isclose(auc(labels, preds), sklearn_metrics.roc_auc_score(labels, preds))
+
+def test_logloss_corner_cases():
+    labels = [1, 0]
+    preds = [1.0, 1.0]
+    print(log_loss(labels, preds))
+    print(sklearn_metrics.log_loss(labels, preds))
+    assert np.isclose(log_loss(labels, preds), sklearn_metrics.log_loss(labels, preds))
+
+    preds = [0.0, 0.0]
+    assert np.isclose(log_loss(labels, preds), sklearn_metrics.log_loss(labels, preds))
+
+def test_logloss_compare_with_sklearn():
+    n = 1000
+    rng = np.random.default_rng(42)
+    labels = (rng.random(n) < 0.02).astype(int)
+    preds = rng.random(n)
+    assert np.isclose(log_loss(labels, preds), sklearn_metrics.log_loss(labels, preds))
