@@ -18,7 +18,7 @@ def _validate_input(labels, preds):
         raise ValueError('labels and preds must not be empty')
 
     if np.any(preds < 0) or np.any(preds > 1):
-        raise ValueError('preds values must be ranged in [0,1]')
+        raise ValueError('preds must be in [0, 1]')
 
 
 def auc(labels, preds):
@@ -57,7 +57,8 @@ def log_loss(labels, preds):
 
 
 def pcoc(labels, preds):
-    """PCOC: sum of predictions / sum of labels.
+    """PCOC(Predicted Click Over Click)
+    = sum of predictions / sum of labels.
     1.0 means the overall predicted level matches the observed level;
     > 1 means over-prediction, < 1 means under-prediction."""
     labels = np.asarray(labels)
@@ -69,3 +70,29 @@ def pcoc(labels, preds):
         raise ValueError('at least one positive sample must exist')
 
     return preds.sum() / label_sum
+
+
+def ece(labels, preds, n_bins=10):
+    """ECE(Expected Calibration Error)
+    = Σ_bin (n_bin / N) · |mean_pred_bin − mean_label_bin|"""
+    labels = np.asarray(labels)
+    preds = np.asarray(preds, dtype=np.float64)
+    _validate_input(labels, preds)
+
+    indices = np.argsort(preds)
+    labels = labels[indices]
+    preds = preds[indices]
+
+    separators = np.quantile(preds, np.linspace(0, 1, n_bins+1))
+    error = 0.0
+    for i in range(n_bins):
+        start_pos = np.searchsorted(preds, separators[i], side='left')
+        end_side = 'left' if i != n_bins - 1 else 'right'
+        end_pos = np.searchsorted(preds, separators[i+1], side=end_side)
+        _labels = labels[start_pos:end_pos]
+        _preds = preds[start_pos:end_pos]
+        if _preds.shape[0] == 0:
+            continue
+        error += (_preds.shape[0] / preds.shape[0]) * np.fabs(_preds.mean() - _labels.mean())
+
+    return error

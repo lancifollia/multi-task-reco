@@ -1,6 +1,6 @@
 import pytest
 import numpy as np
-from metric import auc, log_loss, pcoc
+from metric import auc, log_loss, pcoc, ece
 from sklearn import metrics as sklearn_metrics
 
 
@@ -59,3 +59,34 @@ def test_pcoc_hand_examples():
     labels = [0, 0, 0]
     with pytest.raises(ValueError):
         pcoc(labels, preds)
+
+def test_ece_hand_examples():
+    labels = [1, 1, 0, 0]
+    preds = [0.5] * 4
+    labels = np.array(labels, dtype=np.float64)
+    preds = np.array(preds, dtype=np.float64)
+    assert np.isclose(ece(labels, preds, n_bins=2), 0)
+
+    labels = [1, 0, 1, 0]
+    preds = [0.5] * 4
+    labels = np.array(labels, dtype=np.float64)
+    preds = np.array(preds, dtype=np.float64)
+    assert np.isclose(ece(labels, preds, n_bins=2), 0)
+
+    labels = [1, 1, 1, 0]
+    preds = [0.5] * 4
+    labels = np.array(labels, dtype=np.float64)
+    preds = np.array(preds, dtype=np.float64)
+    assert np.isclose(ece(labels, preds, n_bins=2), 0.25)
+
+    labels = [0] * 995 + [1] * 5 + [0] * 850 + [1] * 150
+    preds  = [0.01] * 1000 + [0.1] * 1000
+    labels = np.array(labels, dtype=np.float64)
+    preds = np.array(preds, dtype=np.float64)
+    assert np.isclose(ece(labels, preds, n_bins=2), 0.0275)
+
+    labels = [0] * 995 + [1] * 5 + [0] * 850 + [1] * 150 + [0] * 950 + [1] * 50
+    preds  = [0.01] * 1000 + [0.1] * 1000 + [0.07] * 1000
+    labels = np.array(labels, dtype=np.float64)
+    preds = np.array(preds, dtype=np.float64)
+    assert np.isclose(ece(labels, preds, n_bins=3), 1/3 * 0.005 + 1/3 * 0.05 + 1/3 * 0.02)
