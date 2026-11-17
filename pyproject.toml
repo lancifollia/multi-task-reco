@@ -9,9 +9,6 @@ dependencies = [
     "torch>=2.15.0",
 ]
 
-[project.scripts]
-cc-mtl = "cc_mtl:main"
-
 [build-system]
 requires = ["uv_build>=0.13.8,<0.14.0"]
 build-backend = "uv_build"
@@ -20,4 +17,13 @@ build-backend = "uv_build"
 dev = [
     "ipykernel>=7.4.0",
     "jupyterlab>=4.6.6",
+    "pytest>=9.2.0",
+    "scikit-learn>=1.9.1",
 ]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
