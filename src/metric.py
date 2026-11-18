@@ -72,9 +72,9 @@ def pcoc(labels, preds):
     return preds.sum() / label_sum
 
 
-def ece(labels, preds, n_bins=10):
-    """ECE(Expected Calibration Error)
-    = Σ_bin (n_bin / N) · |mean_pred_bin − mean_label_bin|"""
+def calibration_bins(labels, preds, n_bins=10):
+    """Bins are half-open intervals [edge_i, edge_(i+1)),
+    except the last bin, which also includes the maximum."""
     labels = np.asarray(labels)
     preds = np.asarray(preds, dtype=np.float64)
     _validate_input(labels, preds)
@@ -83,20 +83,38 @@ def ece(labels, preds, n_bins=10):
     labels = labels[indices]
     preds = preds[indices]
 
-    separators = np.quantile(preds, np.linspace(0, 1, n_bins+1))
-    error = 0.0
-    cum = 0
+    edges = np.quantile(preds, np.linspace(0, 1, n_bins+1))
+    mean_pred = []
+    mean_observed_rate = []
+    row_count = []
     for i in range(n_bins):
-        start_pos = np.searchsorted(preds, separators[i], side='left')
+        start_pos = np.searchsorted(preds, edges[i], side='left')
         end_side = 'left' if i != n_bins - 1 else 'right'
-        end_pos = np.searchsorted(preds, separators[i+1], side=end_side)
+        end_pos = np.searchsorted(preds, edges[i+1], side=end_side)
         _labels = labels[start_pos:end_pos]
         _preds = preds[start_pos:end_pos]
-        cum += _preds.shape[0]
-        if _preds.shape[0] == 0:
-            continue
-        error += (_preds.shape[0] / preds.shape[0]) * np.fabs(_preds.mean() - _labels.mean())
+        if _preds.shape[0] > 0:
+            mean_pred.append(_preds.mean())
+            mean_observed_rate.append(_labels.mean())
+            row_count.append(_preds.shape[0])
+        else:
+            mean_pred.append(np.nan)
+            mean_observed_rate.append(np.nan)
+            row_count.append(0)
 
-    assert cum == preds.shape[0]
-        
+    assert sum(row_count) == preds.shape[0]
+    return mean_pred, mean_observed_rate, row_count
+
+
+def ece(labels, preds, n_bins=10):
+    """ECE(Expected Calibration Error)
+    = Σ_bin (n_bin / N) · |mean_pred_bin − mean_label_bin|
+    """
+    mean_pred, mean_observed_rate, row_count = calibration_bins(labels, preds, n_bins)
+    total_rows = sum(row_count)
+    error = 0.0
+    for _mean_pred, _mean_observed_rate, _row_count in zip(mean_pred, mean_observed_rate, row_count):
+        if _row_count == 0:
+            continue
+        error += (_row_count / total_rows) * np.fabs(_mean_pred - _mean_observed_rate)
     return error
