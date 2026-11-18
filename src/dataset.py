@@ -33,6 +33,8 @@ class AliExpressDataset(torch.utils.data.Dataset):
         assert self._dataset[categorical_columns].max().to_list() == categorical_column_max_values
         self.categorical_features = (self._dataset[categorical_columns] + start_offsets).to_numpy()
         logger.info(f"categorical features: {categorical_columns}")
+        self.num_categorical_embeddings = start_offsets[-1] + categorical_column_max_values[-1] + 1
+        logger.info(f"number of categorical embeddings: {self.num_categorical_embeddings:,}")
 
         numerical_columns = [_c for _c in self._dataset.columns
             if _c.startswith('numerical') and _c not in self.constant_numerical_columns]
