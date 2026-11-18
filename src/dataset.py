@@ -38,7 +38,7 @@ class AliExpressDataset(torch.utils.data.Dataset):
 
         numerical_columns = [_c for _c in df.columns
             if _c.startswith('numerical') and _c not in self.constant_numerical_columns]
-        self.numerical_features = (df[numerical_columns]).to_numpy()
+        self.numerical_features = (df[numerical_columns]).to_numpy(dtype=np.float32)
         logger.info(f"numerical features: {numerical_columns}")
 
         self.search_ids = df['search_id'].to_numpy()
