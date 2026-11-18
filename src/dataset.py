@@ -41,6 +41,8 @@ class AliExpressDataset(torch.utils.data.Dataset):
         self.numerical_features = (df[numerical_columns]).to_numpy()
         logger.info(f"numerical features: {numerical_columns}")
 
+        self.search_ids = df['search_id'].to_numpy()
+
         self.click_labels = df['click'].to_numpy()
         self.conv_labels = df['conversion'].to_numpy()
 
