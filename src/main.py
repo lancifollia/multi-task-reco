@@ -29,15 +29,15 @@ def main(dataset_name,
          device,
          save_dir
      ):
-    torch.cuda.device(device)
+    device = torch.cuda.device(device)
 
     # Load datasets
     logger.info('loading training data')
     train_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'train.csv'),
-                                   filterout_search_id_path=validation_search_id_list_path)
+                                   exclude_search_ids_path=validation_search_id_list_path)
     logger.info('loading validation data')
     val_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'train.csv'),
-                                 filterin_search_id_path=validation_search_id_list_path)
+                                 include_search_ids_path=validation_search_id_list_path)
     logger.info('loading test data')
     test_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'test.csv'))
 
