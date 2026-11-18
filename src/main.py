@@ -3,6 +3,7 @@ import random
 
 import numpy as np
 import torch
+from torch.utils.data import DataLoader, BatchSampler, RandomSampler, SequentialSampler
 from loguru import logger
 
 from dataset import AliExpressDataset
@@ -43,19 +44,28 @@ def main(dataset_name,
 
     set_random_seed(42)
     
-    # Load dataloader
-    train_dataloader = torch.utils.data.DataLoader(train_data,
-                                                   batch_size=batch_size,
-                                                   shuffle=True,
-                                                   num_workers=8)
-    val_dataloader = torch.utils.data.DataLoader(val_data,
-                                                 batch_size=batch_size,
-                                                 shuffle=False,
-                                                 num_workers=8)
-    test_dataloader = torch.utils.data.DataLoader(test_data,
-                                                  batch_size=batch_size,
-                                                  shuffle=False,
-                                                  num_workers=8)
+    # Set dataloaders
+    train_sampler = BatchSampler(RandomSampler(train_data),
+                                 batch_size=batch_size,
+                                 drop_last=False)
+    train_dataloader = DataLoader(train_data,
+                                  sampler=train_sampler,
+                                  batch_size=None,
+                                  num_workers=4)
+    val_sampler = BatchSampler(SequentialSampler(val_data),
+                               batch_size=batch_size,
+                               drop_last=False)
+    val_dataloader = DataLoader(val_data,
+                                sampler=val_sampler,
+                                batch_size=None,
+                                num_workers=4)
+    test_sampler = BatchSampler(SequentialSampler(test_data),
+                                batch_size=batch_size,
+                                drop_last=False)
+    test_dataloader = DataLoader(test_data,
+                                 sampler=test_sampler,
+                                 batch_size=None,
+                                 num_workers=4)
 
     # Get model
 
