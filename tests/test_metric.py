@@ -99,8 +99,8 @@ def test_ece_compare_with_sklearn():
     labels = np.array(labels, dtype=np.float64)
     preds = np.array(preds, dtype=np.float64)
 
-    mean_pred1, mean_obsv1, _ = calibration_bins(labels, preds, n_bins=10)
-    mean_pred2, mean_obsv2 = sklearn.calibration.calibration_curve(labels, preds, n_bins=10, strategy='quantile')
+    obsv1, pred1, _ = calibration_bins(labels, preds, n_bins=10)
+    obsv2, pred2 = sklearn.calibration.calibration_curve(labels, preds, n_bins=10, strategy='quantile')
 
-    assert np.isclose(np.fabs(mean_pred1 - mean_pred2).sum(), 0.0)
-    assert np.isclose(np.fabs(mean_obsv1 - mean_obsv2).sum(), 0.0)
+    assert np.isclose(np.fabs(obsv1 - obsv2).sum(), 0.0)
+    assert np.isclose(np.fabs(pred1 - pred2).sum(), 0.0)
