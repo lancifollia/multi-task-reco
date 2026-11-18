@@ -1,6 +1,7 @@
 import pytest
 import numpy as np
-from metric import auc, log_loss, pcoc, ece
+from metric import auc, log_loss, pcoc, ece, calibration_bins
+import sklearn
 from sklearn import metrics as sklearn_metrics
 
 
@@ -90,3 +91,16 @@ def test_ece_hand_examples():
     labels = np.array(labels, dtype=np.float64)
     preds = np.array(preds, dtype=np.float64)
     assert np.isclose(ece(labels, preds, n_bins=3), 1/3 * 0.005 + 1/3 * 0.05 + 1/3 * 0.02)
+
+
+def test_ece_compare_with_sklearn():
+    labels = [0] * 995 + [1] * 5 + [0] * 850 + [1] * 150
+    preds  = [0.01] * 1000 + [0.1] * 1000
+    labels = np.array(labels, dtype=np.float64)
+    preds = np.array(preds, dtype=np.float64)
+
+    mean_pred1, mean_obsv1, _ = calibration_bins(labels, preds, n_bins=10)
+    mean_pred2, mean_obsv2 = sklearn.calibration.calibration_curve(labels, preds, n_bins=10, strategy='quantile')
+
+    assert np.isclose(np.fabs(mean_pred1 - mean_pred2).sum(), 0.0)
+    assert np.isclose(np.fabs(mean_obsv1 - mean_obsv2).sum(), 0.0)

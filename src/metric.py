@@ -97,20 +97,18 @@ def calibration_bins(labels, preds, n_bins=10):
             mean_pred.append(_preds.mean())
             mean_observed_rate.append(_labels.mean())
             row_count.append(_preds.shape[0])
-        else:
-            mean_pred.append(np.nan)
-            mean_observed_rate.append(np.nan)
-            row_count.append(0)
 
     assert sum(row_count) == preds.shape[0]
-    return mean_pred, mean_observed_rate, row_count
+    return (np.array(mean_observed_rate),
+            np.array(mean_pred),
+            np.array(row_count))
 
 
 def ece(labels, preds, n_bins=10):
     """ECE(Expected Calibration Error)
     = Σ_bin (n_bin / N) · |mean_pred_bin − mean_label_bin|
     """
-    mean_pred, mean_observed_rate, row_count = calibration_bins(labels, preds, n_bins)
+    mean_observed_rate, mean_pred, row_count = calibration_bins(labels, preds, n_bins)
     total_rows = sum(row_count)
     error = 0.0
     for _mean_pred, _mean_observed_rate, _row_count in zip(mean_pred, mean_observed_rate, row_count):
