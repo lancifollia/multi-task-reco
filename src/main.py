@@ -22,8 +22,8 @@ def set_random_seed(random_seed: int) -> None:
 def verify_dataloader(dataloader):
     for cate_ids, nume_feats, clicks, convs in dataloader:
         assert cate_ids.dtype == torch.int64
-        assert torch.all(0 <= cate_ids)
-        assert torch.all(cate_ids <= 121)
+        assert torch.all(cate_ids >= 0)
+        assert torch.all(cate_ids < 121)
 
         assert nume_feats.dtype == torch.float32
 
@@ -35,7 +35,6 @@ def verify_dataloader(dataloader):
         assert torch.all(convs <= 1.0)
         assert torch.all(convs >= 0.0)
         break
-    logger.info("dataloader verified")
 
 def main(dataset_name,
          dataset_path,
@@ -87,6 +86,8 @@ def main(dataset_name,
                                  num_workers=4)
     if debug:
         verify_dataloader(train_dataloader)
+        verify_dataloader(val_dataloader)
+        verify_dataloader(test_dataloader)
 
     # Get model
 
