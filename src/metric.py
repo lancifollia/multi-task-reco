@@ -73,8 +73,8 @@ def pcoc(labels, preds):
 
 
 def calibration_bins(labels, preds, n_bins=10):
-    """Bins are half-open intervals [edge_i, edge_(i+1)),
-    except the last bin, which also includes the maximum."""
+    """Bins are half-open intervals (edge_i, edge_(i+1)],
+    except the first bin, which also includes the minimum."""
     labels = np.asarray(labels)
     preds = np.asarray(preds, dtype=np.float64)
     _validate_input(labels, preds)
@@ -88,9 +88,9 @@ def calibration_bins(labels, preds, n_bins=10):
     mean_observed_rate = []
     row_count = []
     for i in range(n_bins):
-        start_pos = np.searchsorted(preds, edges[i], side='left')
-        end_side = 'left' if i != n_bins - 1 else 'right'
-        end_pos = np.searchsorted(preds, edges[i+1], side=end_side)
+        start_side = 'right' if i != 0 else 'left'
+        start_pos = np.searchsorted(preds, edges[i], side=start_side)
+        end_pos = np.searchsorted(preds, edges[i+1], side='right')
         _labels = labels[start_pos:end_pos]
         _preds = preds[start_pos:end_pos]
         if _preds.shape[0] > 0:
