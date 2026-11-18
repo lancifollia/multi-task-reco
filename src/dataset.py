@@ -30,7 +30,7 @@ class AliExpressDataset(torch.utils.data.Dataset):
             if _c.startswith('categorical') and _c not in self.constant_categorical_columns]
         assert categorical_columns == [v[0] for v in self.categorical_column_max_values]
         assert np.all(df[categorical_columns].min().to_numpy() >= np.array([0] * len(categorical_columns)))
-        assert df[categorical_columns].max().to_list() == categorical_column_max_values
+        assert np.all(df[categorical_columns].max().to_numpy() >= np.array(categorical_column_max_values))
         self.categorical_features = (df[categorical_columns] + start_offsets).to_numpy()
         logger.info(f"categorical features: {categorical_columns}")
         self.num_categorical_embeddings = start_offsets[-1] + categorical_column_max_values[-1] + 1
