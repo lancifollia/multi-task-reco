@@ -30,7 +30,7 @@ def main(dataset_name,
          device,
          save_dir
      ):
-    device = torch.cuda.device(device)
+    device = torch.device(device)
 
     # Load datasets
     logger.info('loading training data')
