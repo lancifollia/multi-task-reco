@@ -26,7 +26,6 @@ class AliExpressDataset(torch.utils.data.Dataset):
         category_column_max_values = [v[1] for v in self.categorical_column_max_values]
         start_offsets = np.cumsum(np.array(category_column_max_values[:-1])+1)
         start_offsets = np.insert(start_offsets, 0, 0)
-        # categorical_1 is constant, so exclude it from training.
         categorical_columns = [_c for _c in self._dataset.columns
             if _c.startswith('categorical') and _c not in self.constant_categorical_columns]
         assert categorical_columns == [v[0] for v in self.categorical_column_max_values]
