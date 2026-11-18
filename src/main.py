@@ -1,9 +1,21 @@
 import os
+import random
 
+import numpy as np
 import torch
 from loguru import logger
 
 from dataset import AliExpressDataset
+
+
+def set_random_seed(random_seed: int) -> None:
+    logger.info(f"Set random seed: {random_seed}")
+    torch.manual_seed(random_seed)
+    torch.cuda.manual_seed(random_seed)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
+    np.random.seed(random_seed)
+    random.seed(random_seed)
 
 
 def main(dataset_name,
@@ -29,7 +41,21 @@ def main(dataset_name,
     logger.info('loading test data')
     test_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'test.csv'))
 
+    set_random_seed(42)
+    
     # Load dataloader
+    train_dataloader = torch.utils.data.DataLoader(train_data,
+                                                   batch_size=batch_size,
+                                                   shuffle=True,
+                                                   num_workers=8)
+    val_dataloader = torch.utils.data.DataLoader(val_data,
+                                                 batch_size=batch_size,
+                                                 shuffle=True,
+                                                 num_workers=8)
+    test_dataloader = torch.utils.data.DataLoader(test_data,
+                                                  batch_size=batch_size,
+                                                  shuffle=False,
+                                                  num_workers=8)
 
     # Get model
 
