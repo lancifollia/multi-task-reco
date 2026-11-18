@@ -50,7 +50,7 @@ def main(dataset_name,
                                                    num_workers=8)
     val_dataloader = torch.utils.data.DataLoader(val_data,
                                                  batch_size=batch_size,
-                                                 shuffle=True,
+                                                 shuffle=False,
                                                  num_workers=8)
     test_dataloader = torch.utils.data.DataLoader(test_data,
                                                   batch_size=batch_size,
