@@ -23,12 +23,14 @@ class AliExpressDataset(torch.utils.data.Dataset):
 
         self._initialize_assets()
 
-        category_column_max_values = [v[1] for v in self.categorical_column_max_values]
-        start_offsets = np.cumsum(np.array(category_column_max_values[:-1])+1)
+        categorical_column_max_values = [v[1] for v in self.categorical_column_max_values]
+        start_offsets = np.cumsum(np.array(categorical_column_max_values[:-1])+1)
         start_offsets = np.insert(start_offsets, 0, 0)
         categorical_columns = [_c for _c in self._dataset.columns
             if _c.startswith('categorical') and _c not in self.constant_categorical_columns]
         assert categorical_columns == [v[0] for v in self.categorical_column_max_values]
+        assert np.all(self._dataset[categorical_columns].min().to_numpy() >= np.array([0] * len(categorical_columns)))
+        assert self._dataset[categorical_columns].max().to_list() == categorical_column_max_values
         self.categorical_features = (self._dataset[categorical_columns] + start_offsets).to_numpy()
         logger.info(f"categorical features: {categorical_columns}")
 
