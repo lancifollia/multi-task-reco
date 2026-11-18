@@ -19,6 +19,24 @@ def set_random_seed(random_seed: int) -> None:
     random.seed(random_seed)
 
 
+def verify_dataloader(dataloader):
+    for cate_ids, nume_feats, clicks, convs in dataloader:
+        assert cate_ids.dtype == torch.int64
+        assert torch.all(0 <= cate_ids)
+        assert torch.all(cate_ids <= 121)
+
+        assert nume_feats.dtype == torch.float32
+
+        assert clicks.dtype == torch.float32
+        assert torch.all(clicks <= 1.0)
+        assert torch.all(clicks >= 0.0)
+
+        assert convs.dtype == torch.float32
+        assert torch.all(convs <= 1.0)
+        assert torch.all(convs >= 0.0)
+        break
+    logger.info("dataloader verified")
+
 def main(dataset_name,
          dataset_path,
          validation_search_id_list_path,
@@ -28,7 +46,8 @@ def main(dataset_name,
          batch_size,
          embed_dim,
          device,
-         save_dir
+         save_dir,
+         debug
      ):
     device = torch.device(device)
 
@@ -66,6 +85,8 @@ def main(dataset_name,
                                  sampler=test_sampler,
                                  batch_size=None,
                                  num_workers=4)
+    if debug:
+        verify_dataloader(train_dataloader)
 
     # Get model
 
@@ -92,6 +113,7 @@ if __name__ == '__main__':
     parser.add_argument('--embed_dim', type=int, default=128)
     parser.add_argument('--device', default='cuda:0')
     parser.add_argument('--save_dir', default='chkpt')
+    parser.add_argument('--debug', default=False)
     args = parser.parse_args()
     main(args.dataset_name,
          args.dataset_path,
@@ -102,4 +124,5 @@ if __name__ == '__main__':
          args.batch_size,
          args.embed_dim,
          args.device,
-         args.save_dir)
+         args.save_dir,
+         args.debug)
