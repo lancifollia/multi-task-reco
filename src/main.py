@@ -21,6 +21,27 @@ def set_random_seed(random_seed: int) -> None:
     random.seed(random_seed)
 
 
+def dump_stats_into_csv(model_name, task, losses, val_stats, test_stats):
+    import datetime
+    now = datetime.datetime.now()
+    dir_name = 'eval_stats'
+    if not os.path.exists(dir_name):
+        os.makedirs(dir_name)
+    fpath = f'{dir_name}/{now:%Y%m%d_%H%M}__{model_name}__{task}.csv'
+    with open(fpath, 'w') as fout:
+        fout.write("epoch,train_loss,val_loss,test_loss,val_auc,val_log_loss,val_ece,val_pcoc,test_auc,test_log_loss,test_ece,test_pcoc\n")
+        for epoch in range(len(losses)):
+            line = [f"{epoch}"]
+            loss = losses[epoch]
+            line.extend([f"{loss['train']:.5f}", f"{loss['val']:.5f}", f"{loss['test']:.5f}"])
+            val_stat = val_stats[epoch]
+            line.extend([f"{val_stat['auc']:.5f}", f"{val_stat['log_loss']:.5f}", f"{val_stat['ece']:.5f}", f"{val_stat['pcoc']:.5f}"])
+            test_stat = test_stats[epoch]
+            line.extend([f"{test_stat['auc']:.5f}", f"{test_stat['log_loss']:.5f}", f"{test_stat['ece']:.5f}", f"{test_stat['pcoc']:.5f}"])
+            fout.write(','.join(line) + '\n')
+    logger.info(f"Evaluation stat dumped to: {fpath}")
+
+
 def verify_dataloader(dataloader):
     for cate_ids, nume_feats, clicks, convs in dataloader:
         assert cate_ids.dtype == torch.int64
@@ -102,8 +123,9 @@ def main(dataset_name,
                                  lr=learning_rate,
                                  weight_decay=1e-6)
 
-    total_val_stats = []
-    total_test_stats = []
+    losses = []
+    val_stats = []
+    test_stats = []
     for _epoch in range(epoch):
         train_loss = train(train_dataloader,
                            model,
@@ -112,24 +134,27 @@ def main(dataset_name,
                            _epoch,
                            device,
                            task)
-        val_stats, val_loss = validate(val_dataloader,
-                                       model,
-                                       criterion,
-                                       _epoch,
-                                       device,
-                                       task)
-        test_stats, test_loss = validate(test_dataloader,
+        val_stat, val_loss = validate(val_dataloader,
+                                      model,
+                                      criterion,
+                                      _epoch,
+                                      device,
+                                      task)
+        test_stat, test_loss = validate(test_dataloader,
                                         model,
                                         criterion,
                                         _epoch,
                                         device,
                                         task)
         logger.info(f"Epoch {_epoch} loss: train({train_loss:.5f}) val({val_loss:.5f}) test({test_loss:.5f})")
-        logger.info(f"Epoch {_epoch} Valdation AUC({val_stats['auc']:.5f}) LogLoss({val_stats['log_loss']:.5f}) ECE({val_stats['ece']:.5f}) PCOC({val_stats['pcoc']:.5f})")
-        logger.info(f"Epoch {_epoch} Test AUC({test_stats['auc']:.5f}) LogLoss({test_stats['log_loss']:.5f}) ECE({test_stats['ece']:.5f}) PCOC({test_stats['pcoc']:.5f})")
-        total_val_stats.append(val_stats)
-        total_test_stats.append(test_stats)
+        logger.info(f"Epoch {_epoch} Valdation AUC({val_stat['auc']:.5f}) LogLoss({val_stat['log_loss']:.5f}) ECE({val_stat['ece']:.5f}) PCOC({val_stat['pcoc']:.5f})")
+        logger.info(f"Epoch {_epoch} Test AUC({test_stat['auc']:.5f}) LogLoss({test_stat['log_loss']:.5f}) ECE({test_stat['ece']:.5f}) PCOC({test_stat['pcoc']:.5f})")
+
+        losses.append({'train': train_loss, 'val': val_loss, 'test': test_loss})
+        val_stats.append(val_stat)
+        test_stats.append(test_stat)
     
+    dump_stats_into_csv(model_name, task, losses, val_stats, test_stats)
     logger.info('Done')
 
 
