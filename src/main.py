@@ -7,6 +7,8 @@ from torch.utils.data import DataLoader, BatchSampler, RandomSampler, Sequential
 from loguru import logger
 
 from dataset import AliExpressDataset
+from functions import train
+from models import get_model
 
 
 def set_random_seed(random_seed: int) -> None:
@@ -40,6 +42,7 @@ def main(dataset_name,
          dataset_path,
          validation_search_id_list_path,
          model_name,
+         task,
          epoch,
          learning_rate,
          batch_size,
@@ -48,7 +51,7 @@ def main(dataset_name,
          save_dir,
          debug
      ):
-    device = torch.device(device)
+    # device = torch.cuda.device(device)
 
     # Load datasets
     logger.info('loading training data')
@@ -89,11 +92,21 @@ def main(dataset_name,
         verify_dataloader(val_dataloader)
         verify_dataloader(test_dataloader)
 
-    # Get model
+    model = get_model(model_name,
+                      num_cate_feats=train_data.get_num_categorical_feats(),
+                      num_cate_embeds=train_data.get_num_categorical_embeddings(),
+                      num_nume_feats=train_data.get_num_numerical_feats(),
+                      embed_dim=embed_dim).to(device)
+    
+    criterion = torch.nn.BCELoss().to(device)
 
-    # Set criterion
+    optimizer = torch.optim.Adam(model.parameters(),
+                                 lr=learning_rate,
+                                 weight_decay=1e-6)
 
-    # Train
+    for _epoch in range(epoch):
+        train(train_dataloader, model, criterion, optimizer, _epoch, device, task)
+        # evalauation with validation set
 
     # Test
     
@@ -107,7 +120,8 @@ if __name__ == '__main__':
     parser.add_argument('--dataset_name', default='AliExpress_US', choices=['AliExpress_US'])
     parser.add_argument('--dataset_path', default='./data/')
     parser.add_argument('--validation_search_id_list_path', default='./data/splits/us_validation_search_ids.txt')
-    parser.add_argument('--model_name', choices=['singletask'])
+    parser.add_argument('--model_name', choices=['singletask_mlp'])
+    parser.add_argument('--task', choices=['CTR', 'CTCVR', 'CVR'])
     parser.add_argument('--epoch', type=int, default=50)
     parser.add_argument('--learning_rate', type=float, default=0.001)
     parser.add_argument('--batch_size', type=int, default=2048)
@@ -120,6 +134,7 @@ if __name__ == '__main__':
          args.dataset_path,
          args.validation_search_id_list_path,
          args.model_name,
+         args.task,
          args.epoch,
          args.learning_rate,
          args.batch_size,

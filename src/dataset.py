@@ -32,14 +32,17 @@ class AliExpressDataset(torch.utils.data.Dataset):
         assert np.all(df[categorical_columns].min().to_numpy() >= np.array([0] * len(categorical_columns)))
         assert np.all(df[categorical_columns].max().to_numpy() <= np.array(categorical_column_max_values))
         self.categorical_features = (df[categorical_columns] + start_offsets).to_numpy()
-        logger.info(f"categorical features: {categorical_columns}")
+        self.num_categorical_features = len(categorical_columns)
+        logger.info(f"categorical features({self.num_categorical_features}): {categorical_columns}")
+
         self.num_categorical_embeddings = start_offsets[-1] + categorical_column_max_values[-1] + 1
         logger.info(f"number of categorical embeddings: {self.num_categorical_embeddings:,}")
 
         numerical_columns = [_c for _c in df.columns
             if _c.startswith('numerical') and _c not in self.constant_numerical_columns]
         self.numerical_features = (df[numerical_columns]).to_numpy(dtype=np.float32)
-        logger.info(f"numerical features: {numerical_columns}")
+        self.num_numerical_features = len(numerical_columns)
+        logger.info(f"numerical features({self.num_numerical_features}): {numerical_columns}")
 
         self.search_ids = df['search_id'].to_numpy()
 
@@ -59,17 +62,26 @@ class AliExpressDataset(torch.utils.data.Dataset):
         self.constant_numerical_columns = {'numerical_58', 'numerical_59', 'numerical_60'}
         self.constant_categorical_columns = {'categorical_1'}
         self.categorical_column_max_values = [('categorical_2', 3),
-                                             ('categorical_3', 6),
-                                             ('categorical_4', 1),
-                                             ('categorical_5', 20),
-                                             ('categorical_6', 6),
-                                             ('categorical_7', 49),
-                                             ('categorical_8', 7),
-                                             ('categorical_9', 7),
-                                             ('categorical_10', 1),
-                                             ('categorical_11', 1),
-                                             ('categorical_12', 1),
-                                             ('categorical_13', 1),
-                                             ('categorical_14', 1),
-                                             ('categorical_15', 1),
-                                             ('categorical_16', 1)]
+                                              ('categorical_3', 6),
+                                              ('categorical_4', 1),
+                                              ('categorical_5', 20),
+                                              ('categorical_6', 6),
+                                              ('categorical_7', 49),
+                                              ('categorical_8', 7),
+                                              ('categorical_9', 7),
+                                              ('categorical_10', 1),
+                                              ('categorical_11', 1),
+                                              ('categorical_12', 1),
+                                              ('categorical_13', 1),
+                                              ('categorical_14', 1),
+                                              ('categorical_15', 1),
+                                              ('categorical_16', 1)]
+
+    def get_num_categorical_feats(self):
+        return self.num_categorical_features
+
+    def get_num_numerical_feats(self):
+        return self.num_numerical_features
+
+    def get_num_categorical_embeddings(self):
+        return self.num_categorical_embeddings
