@@ -14,3 +14,6 @@ data/AliExpress_*
 
 # Notebook
 notebooks/.ipynb_checkpoints/*
+
+# Evaluation data
+eval_stats/*
