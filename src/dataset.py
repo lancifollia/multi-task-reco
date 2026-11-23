@@ -9,8 +9,10 @@ class AliExpressDataset(torch.utils.data.Dataset):
                  dataset_path,
                  include_search_ids_path=None,
                  exclude_search_ids_path=None,
+                 remove_unclicked_events=False
              ):
         df = pd.read_csv(dataset_path)
+
         if include_search_ids_path:
             with open(str(include_search_ids_path), 'r') as fin:
                 target_search_ids = list(map(int, fin.readlines()))
@@ -19,6 +21,10 @@ class AliExpressDataset(torch.utils.data.Dataset):
             with open(str(exclude_search_ids_path), 'r') as fin:
                 target_search_ids = list(map(int, fin.readlines()))
             df = df[~df['search_id'].isin(target_search_ids)]
+
+        if remove_unclicked_events:
+            df = df[df['click'] == 1]
+
         logger.info(f"dataset loaded. size: {df.shape[0]:,}")
 
         self._initialize_assets()

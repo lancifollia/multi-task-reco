@@ -75,12 +75,15 @@ def main(dataset_name,
     # Load datasets
     logger.info('loading training data')
     train_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'train.csv'),
-                                   exclude_search_ids_path=validation_search_id_list_path)
+                                   exclude_search_ids_path=validation_search_id_list_path,
+                                   remove_unclicked_events=True if task == 'CVR' else False)
     logger.info('loading validation data')
     val_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'train.csv'),
-                                 include_search_ids_path=validation_search_id_list_path)
+                                 include_search_ids_path=validation_search_id_list_path,
+                                 remove_unclicked_events=False)
     logger.info('loading test data')
-    test_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'test.csv'))
+    test_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'test.csv'),
+                                  remove_unclicked_events=False)
 
     set_random_seed(42)
     
