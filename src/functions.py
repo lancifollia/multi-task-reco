@@ -46,12 +46,15 @@ def train(train_dataloader,
 
 
 def validate(val_dataloader,
+             data_type,
              model,
              criterion,
              epoch,
              device,
              task):
     assert task in ['CTR', 'CTCVR', 'CVR']
+    assert data_type in ['val', 'test']
+    data_type = 'Validation' if data_type == 'val' else 'Test'
 
     model.eval()
     losses = []
@@ -77,7 +80,7 @@ def validate(val_dataloader,
 
         if i % 3000 == 0 or i == len(val_dataloader) - 1:
             now = time.time()
-            msg = f"Validation epoch({epoch}) [{i}/{len(val_dataloader) - 1}] " \
+            msg = f"{data_type} epoch({epoch}) [{i}/{len(val_dataloader) - 1}] " \
                   f"Loss {loss.item():.5f} " \
                   f"Speed {len(batch) / (now - batch_starting_time):.2f} samples/sec"
             logger.info(msg)
