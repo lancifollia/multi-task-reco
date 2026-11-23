@@ -3,6 +3,8 @@ import time
 import numpy as np
 from loguru import logger
 
+from metric import auc, log_loss, pcoc, ece
+
 
 def train(train_dataloader,
           model,
@@ -11,9 +13,9 @@ def train(train_dataloader,
           epoch,
           device,
           task):
-
     assert task in ['CTR', 'CTCVR', 'CVR']
 
+    model.train()
     losses = []
     for i, batch in enumerate(train_dataloader):
         batch_starting_time = time.time()
@@ -24,18 +26,17 @@ def train(train_dataloader,
         output = model(cate_ids, nume_feats).squeeze(-1)
 
         if task == 'CTR':
-            click_labels = click_labels.to(device)
-            loss = criterion(output, click_labels)
+            labels = click_labels.to(device)
         else:
-            conv_labels = conv_labels.to(device)
-            loss = criterion(output, conv_labels)
+            labels = conv_labels.to(device)
+        loss = criterion(output, labels)
         losses.append(loss.item())
 
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
 
-        if i % 1000 == 0 or i == len(train_dataloader) - 1:
+        if i % 3000 == 0 or i == len(train_dataloader) - 1:
             now = time.time()
             msg = f"Train epoch({epoch}) [{i}/{len(train_dataloader) - 1}] " \
                   f"Loss {loss.item():.5f} " \
@@ -44,3 +45,49 @@ def train(train_dataloader,
     return np.mean(losses)
 
 
+def validate(val_dataloader,
+             model,
+             criterion,
+             epoch,
+             device,
+             task):
+    assert task in ['CTR', 'CTCVR', 'CVR']
+
+    model.eval()
+    losses = []
+    total_labels = []
+    total_preds = []
+    for i, batch in enumerate(val_dataloader):
+        batch_starting_time = time.time()
+        (cate_ids, nume_feats, click_labels, conv_labels) = batch
+        cate_ids = cate_ids.to(device)
+        nume_feats = nume_feats.to(device)
+
+        output = model(cate_ids, nume_feats).squeeze(-1)
+
+        if task == 'CTR':
+            labels = click_labels.to(device)
+        else:
+            labels = conv_labels.to(device)
+        loss = criterion(output, labels)
+
+        losses.append(loss.item())
+        total_labels.extend(labels.tolist())
+        total_preds.extend(output.tolist())
+
+        if i % 3000 == 0 or i == len(val_dataloader) - 1:
+            now = time.time()
+            msg = f"Validation epoch({epoch}) [{i}/{len(val_dataloader) - 1}] " \
+                  f"Loss {loss.item():.5f} " \
+                  f"Speed {len(batch) / (now - batch_starting_time):.2f} samples/sec"
+            logger.info(msg)
+
+    total_labels = np.array(total_labels)
+    total_preds = np.array(total_preds)
+    eval_stats = {
+        'auc': auc(total_labels, total_preds),
+        'log_loss': log_loss(total_labels, total_preds),
+        'pcoc': pcoc(total_labels, total_preds),
+        'ece': ece(total_labels, total_preds)
+    }
+    return eval_stats, np.mean(losses)
