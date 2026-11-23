@@ -1,3 +1,4 @@
+from posix import remove
 import os
 import random
 
@@ -69,25 +70,24 @@ def main(dataset_name,
          batch_size,
          embed_dim,
          device,
-         save_dir,
          debug
      ):
-    # Load datasets
     logger.info('loading training data')
+    remove_unclicked_events = (task == 'CVR')
+    logger.info(f'task: {task}, remove unclicked events: {remove_unclicked_events}')
     train_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'train.csv'),
                                    exclude_search_ids_path=validation_search_id_list_path,
-                                   remove_unclicked_events=True if task == 'CVR' else False)
+                                   remove_unclicked_events=remove_unclicked_events)
     logger.info('loading validation data')
     val_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'train.csv'),
                                  include_search_ids_path=validation_search_id_list_path,
-                                 remove_unclicked_events=False)
+                                 remove_unclicked_events=remove_unclicked_events)
     logger.info('loading test data')
     test_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'test.csv'),
-                                  remove_unclicked_events=False)
+                                  remove_unclicked_events=remove_unclicked_events)
 
     set_random_seed(42)
     
-    # Set dataloaders
     train_sampler = BatchSampler(RandomSampler(train_data),
                                  batch_size=batch_size,
                                  drop_last=False)
@@ -177,7 +177,6 @@ if __name__ == '__main__':
     parser.add_argument('--batch_size', type=int, default=2048)
     parser.add_argument('--embed_dim', type=int, default=128)
     parser.add_argument('--device', default='cuda:0')
-    parser.add_argument('--save_dir', default='chkpt')
     parser.add_argument('--debug', default=False)
     args = parser.parse_args()
     main(args.dataset_name,
@@ -190,5 +189,4 @@ if __name__ == '__main__':
          args.batch_size,
          args.embed_dim,
          args.device,
-         args.save_dir,
          args.debug)
