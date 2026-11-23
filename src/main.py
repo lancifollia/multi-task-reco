@@ -51,8 +51,6 @@ def main(dataset_name,
          save_dir,
          debug
      ):
-    # device = torch.cuda.device(device)
-
     # Load datasets
     logger.info('loading training data')
     train_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'train.csv'),
@@ -104,9 +102,8 @@ def main(dataset_name,
                                  lr=learning_rate,
                                  weight_decay=1e-6)
 
-    best_auc = -1.0
-    best_log_loss = 100
-    best_epoch = None
+    total_val_stats = []
+    total_test_stats = []
     for _epoch in range(epoch):
         train_loss = train(train_dataloader,
                            model,
@@ -115,24 +112,23 @@ def main(dataset_name,
                            _epoch,
                            device,
                            task)
-        eval_stats, val_loss = validate(val_dataloader,
+        val_stats, val_loss = validate(val_dataloader,
+                                       model,
+                                       criterion,
+                                       _epoch,
+                                       device,
+                                       task)
+        test_stats, test_loss = validate(test_dataloader,
                                         model,
                                         criterion,
                                         _epoch,
                                         device,
                                         task)
-        logger.info(f"Epoch {_epoch} loss: train({train_loss:.5f}) val({val_loss:.5f})")
-        logger.info(f"Epoch {_epoch} AUC({eval_stats['auc']:.5f}) LogLoss({eval_stats['log_loss']:.5f}) ECE({eval_stats['ece']:.5f}) PCOC({eval_stats['pcoc']:.5f})")
-        if best_auc < eval_stats['auc']:
-            logger.info(f"Best AUC updated: {best_auc:.5f} -> {eval_stats['auc']:.5f}")
-            best_auc = eval_stats['auc']
-        if best_log_loss > eval_stats['log_loss']:
-            logger.info(f"Best LogLoss updated: {best_log_loss:.5f} -> {eval_stats['log_loss']:.5f}")
-            best_log_loss = eval_stats['log_loss']
-            logger.info(f"Best epoch changed based on LogLoss: {best_epoch} -> {_epoch}")
-            best_epoch = _epoch
-
-    # Test
+        logger.info(f"Epoch {_epoch} loss: train({train_loss:.5f}) val({val_loss:.5f}) test({test_loss:.5f})")
+        logger.info(f"Epoch {_epoch} Valdation AUC({val_stats['auc']:.5f}) LogLoss({val_stats['log_loss']:.5f}) ECE({val_stats['ece']:.5f}) PCOC({val_stats['pcoc']:.5f})")
+        logger.info(f"Epoch {_epoch} Test AUC({test_stats['auc']:.5f}) LogLoss({test_stats['log_loss']:.5f}) ECE({test_stats['ece']:.5f}) PCOC({test_stats['pcoc']:.5f})")
+        total_val_stats.append(val_stats)
+        total_test_stats.append(test_stats)
     
     logger.info('Done')
 
