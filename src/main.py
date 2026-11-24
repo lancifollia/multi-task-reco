@@ -7,7 +7,7 @@ from torch.utils.data import DataLoader, BatchSampler, RandomSampler, Sequential
 from loguru import logger
 
 from dataset import AliExpressDataset
-from functions import train, validate
+from functions import train, evaluate
 from models import get_model
 
 
@@ -44,6 +44,19 @@ def dump_pred(array, fpath):
         np.save(fout, np.array(array))
 
 
+def get_target_eval_tasks(task):
+    if task == 'CTR':
+        return ['CTR']
+    elif task == 'CVR':
+        return ['CVR', 'CVR-clicked']
+    elif task == 'CTCVR':
+        return ['CTCVR']
+    elif task == 'MULTI':
+        return ['CTR', 'CTCVR']
+    else:
+        raise ValueError(f"Invalid task: {task}")
+
+
 def main(dataset_name,
          dataset_path,
          validation_search_id_list_path,
@@ -66,10 +79,10 @@ def main(dataset_name,
     logger.info('loading validation data')
     val_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'train.csv'),
                                  include_search_ids_path=validation_search_id_list_path,
-                                 remove_unclicked_events=remove_unclicked_events)
+                                 remove_unclicked_events=False)
     logger.info('loading test data')
     test_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'test.csv'),
-                                  remove_unclicked_events=remove_unclicked_events)
+                                  remove_unclicked_events=False)
 
     set_random_seed(random_seed)
     
@@ -127,23 +140,26 @@ def main(dataset_name,
                            epoch,
                            device,
                            task)
-        val_stat, val_loss, val_pred = validate(val_dataloader,
+        val_stat, val_loss, val_pred = evaluate(val_dataloader,
                                                 'val',
                                                 model,
                                                 criterion,
                                                 epoch,
                                                 device,
                                                 task)
-        test_stat, test_loss, test_pred = validate(test_dataloader,
+        test_stat, test_loss, test_pred = evaluate(test_dataloader,
                                                    'test',
                                                    model,
                                                    criterion,
                                                    epoch,
                                                    device,
                                                    task)
-        logger.info(f"Epoch {epoch} loss: train({train_loss:.5f}) val({val_loss:.5f}) test({test_loss:.5f})")
-        logger.info(f"Epoch {epoch} Valdation AUC({val_stat['auc']:.5f}) LogLoss({val_stat['log_loss']:.5f}) ECE({val_stat['ece']:.5f}) PCOC({val_stat['pcoc']:.5f})")
-        logger.info(f"Epoch {epoch} Test AUC({test_stat['auc']:.5f}) LogLoss({test_stat['log_loss']:.5f}) ECE({test_stat['ece']:.5f}) PCOC({test_stat['pcoc']:.5f})")
+        logger.info(f"epoch {epoch} loss: train({train_loss:.5f}) val({val_loss:.5f}) test({test_loss:.5f})")
+        for target_eval_task in get_target_eval_tasks(task):
+            _val_stat = val_stat[target_eval_task]
+            _test_stat = test_stat[target_eval_task]
+            logger.info(f"task {target_eval_task}: valdation AUC({_val_stat['auc']:.5f}) LogLoss({_val_stat['log_loss']:.5f}) ECE({_val_stat['ece']:.5f}) PCOC({_val_stat['pcoc']:.5f})")
+            logger.info(f"task {target_eval_task}: test AUC({_test_stat['auc']:.5f}) LogLoss({_test_stat['log_loss']:.5f}) ECE({_test_stat['ece']:.5f}) PCOC({_test_stat['pcoc']:.5f})")
 
         if best_val_loss is None or best_val_loss > val_loss:
             logger.info(f"Best epoch updated(validation loss): {best_epoch} ({best_val_loss:.5f}) -> {epoch} ({val_loss:.5f})")
@@ -156,26 +172,29 @@ def main(dataset_name,
         val_stats.append(val_stat)
         test_stats.append(test_stat)
 
+        if epoch > 2:
+            break
+
     result_dir = f'results/{model_name}_{task}/seed_{random_seed}/'
     if not os.path.exists(result_dir):
         os.makedirs(result_dir)
 
-    eval_stat_csv_fpath = f'{result_dir}/eval_stats.csv'
-    with open(eval_stat_csv_fpath, 'w') as fout:
-        fout.write("epoch,train_loss,val_loss,test_loss,val_auc,val_log_loss,val_ece,val_pcoc,test_auc,test_log_loss,test_ece,test_pcoc\n")
-        for epoch in range(len(losses)):
-            best_mark = "*" if epoch == best_epoch else ""
-            line = [f"{epoch}" + best_mark]
-            loss = losses[epoch]
-            line.extend([f"{loss['train']:.5f}", f"{loss['val']:.5f}", f"{loss['test']:.5f}"])
-            val_stat = val_stats[epoch]
-            line.extend([f"{val_stat['auc']:.5f}", f"{val_stat['log_loss']:.5f}", f"{val_stat['ece']:.5f}", f"{val_stat['pcoc']:.5f}"])
-            test_stat = test_stats[epoch]
-            line.extend([f"{test_stat['auc']:.5f}", f"{test_stat['log_loss']:.5f}", f"{test_stat['ece']:.5f}", f"{test_stat['pcoc']:.5f}"])
-            fout.write(','.join(line) + '\n')
-
-    dump_pred(best_val_pred, f'{result_dir}/best_val_pred.npy')
-    dump_pred(best_test_pred, f'{result_dir}/best_test_pred.npy')
+    for target_eval_task in get_target_eval_tasks(task):
+        eval_stat_csv_fpath = f'{result_dir}/eval_stats_{target_eval_task}.csv'
+        with open(eval_stat_csv_fpath, 'w') as fout:
+            fout.write("epoch,train_loss,val_loss,test_loss,val_auc,val_log_loss,val_ece,val_pcoc,test_auc,test_log_loss,test_ece,test_pcoc\n")
+            for epoch in range(len(losses)):
+                best_mark = "*" if epoch == best_epoch else ""
+                line = [f"{epoch}" + best_mark]
+                loss = losses[epoch]
+                line.extend([f"{loss['train']:.5f}", f"{loss['val']:.5f}", f"{loss['test']:.5f}"])
+                val_stat = val_stats[epoch][target_eval_task]
+                line.extend([f"{val_stat['auc']:.5f}", f"{val_stat['log_loss']:.5f}", f"{val_stat['ece']:.5f}", f"{val_stat['pcoc']:.5f}"])
+                test_stat = test_stats[epoch][target_eval_task]
+                line.extend([f"{test_stat['auc']:.5f}", f"{test_stat['log_loss']:.5f}", f"{test_stat['ece']:.5f}", f"{test_stat['pcoc']:.5f}"])
+                fout.write(','.join(line) + '\n')
+        dump_pred(best_val_pred, f'{result_dir}/best_val_{target_eval_task}_pred.npy')
+        dump_pred(best_test_pred, f'{result_dir}/best_test_{target_eval_task}_pred.npy')
     
     logger.info(f"Result dumped into: {result_dir}")
 
