@@ -1,4 +1,4 @@
-from posix import remove
+import datetime
 import os
 import random
 
@@ -22,27 +22,6 @@ def set_random_seed(random_seed: int) -> None:
     random.seed(random_seed)
 
 
-def dump_stats_into_csv(model_name, task, losses, val_stats, test_stats):
-    import datetime
-    now = datetime.datetime.now()
-    dir_name = 'eval_stats'
-    if not os.path.exists(dir_name):
-        os.makedirs(dir_name)
-    fpath = f'{dir_name}/{now:%Y%m%d_%H%M}__{model_name}__{task}.csv'
-    with open(fpath, 'w') as fout:
-        fout.write("epoch,train_loss,val_loss,test_loss,val_auc,val_log_loss,val_ece,val_pcoc,test_auc,test_log_loss,test_ece,test_pcoc\n")
-        for epoch in range(len(losses)):
-            line = [f"{epoch}"]
-            loss = losses[epoch]
-            line.extend([f"{loss['train']:.5f}", f"{loss['val']:.5f}", f"{loss['test']:.5f}"])
-            val_stat = val_stats[epoch]
-            line.extend([f"{val_stat['auc']:.5f}", f"{val_stat['log_loss']:.5f}", f"{val_stat['ece']:.5f}", f"{val_stat['pcoc']:.5f}"])
-            test_stat = test_stats[epoch]
-            line.extend([f"{test_stat['auc']:.5f}", f"{test_stat['log_loss']:.5f}", f"{test_stat['ece']:.5f}", f"{test_stat['pcoc']:.5f}"])
-            fout.write(','.join(line) + '\n')
-    logger.info(f"Evaluation stat dumped to: {fpath}")
-
-
 def verify_dataloader(dataloader):
     for cate_ids, nume_feats, clicks, convs in dataloader:
         assert cate_ids.dtype == torch.int64
@@ -60,18 +39,26 @@ def verify_dataloader(dataloader):
         assert torch.all(convs >= 0.0)
         break
 
+
+def dump_pred(array, fpath):
+    with open(fpath, 'wb') as fout:
+        np.save(fout, np.array(array))
+
+
 def main(dataset_name,
          dataset_path,
          validation_search_id_list_path,
          model_name,
          task,
-         epoch,
+         target_epoch,
          learning_rate,
          batch_size,
          embed_dim,
+         random_seed,
          device,
          debug
      ):
+    now = datetime.datetime.now()
     logger.info('loading training data')
     remove_unclicked_events = (task == 'CVR')
     logger.info(f'task: {task}, remove unclicked events: {remove_unclicked_events}')
@@ -86,7 +73,7 @@ def main(dataset_name,
     test_data = AliExpressDataset(os.path.join(dataset_path, dataset_name, 'test.csv'),
                                   remove_unclicked_events=remove_unclicked_events)
 
-    set_random_seed(42)
+    set_random_seed(random_seed)
     
     train_sampler = BatchSampler(RandomSampler(train_data),
                                  batch_size=batch_size,
@@ -129,38 +116,70 @@ def main(dataset_name,
     losses = []
     val_stats = []
     test_stats = []
-    for _epoch in range(epoch):
+
+    best_epoch = 0
+    best_val_loss = 1000
+    best_val_pred, best_test_pred = [], []
+
+    for epoch in range(target_epoch):
         train_loss = train(train_dataloader,
                            model,
                            criterion,
                            optimizer,
-                           _epoch,
+                           epoch,
                            device,
                            task)
-        val_stat, val_loss = validate(val_dataloader,
-                                      'val',
-                                      model,
-                                      criterion,
-                                      _epoch,
-                                      device,
-                                      task)
-        test_stat, test_loss = validate(test_dataloader,
-                                        'test',
-                                        model,
-                                        criterion,
-                                        _epoch,
-                                        device,
-                                        task)
-        logger.info(f"Epoch {_epoch} loss: train({train_loss:.5f}) val({val_loss:.5f}) test({test_loss:.5f})")
-        logger.info(f"Epoch {_epoch} Valdation AUC({val_stat['auc']:.5f}) LogLoss({val_stat['log_loss']:.5f}) ECE({val_stat['ece']:.5f}) PCOC({val_stat['pcoc']:.5f})")
-        logger.info(f"Epoch {_epoch} Test AUC({test_stat['auc']:.5f}) LogLoss({test_stat['log_loss']:.5f}) ECE({test_stat['ece']:.5f}) PCOC({test_stat['pcoc']:.5f})")
+        val_stat, val_loss, val_pred = validate(val_dataloader,
+                                                'val',
+                                                model,
+                                                criterion,
+                                                epoch,
+                                                device,
+                                                task)
+        test_stat, test_loss, test_pred = validate(test_dataloader,
+                                                   'test',
+                                                   model,
+                                                   criterion,
+                                                   epoch,
+                                                   device,
+                                                   task)
+        logger.info(f"Epoch {epoch} loss: train({train_loss:.5f}) val({val_loss:.5f}) test({test_loss:.5f})")
+        logger.info(f"Epoch {epoch} Valdation AUC({val_stat['auc']:.5f}) LogLoss({val_stat['log_loss']:.5f}) ECE({val_stat['ece']:.5f}) PCOC({val_stat['pcoc']:.5f})")
+        logger.info(f"Epoch {epoch} Test AUC({test_stat['auc']:.5f}) LogLoss({test_stat['log_loss']:.5f}) ECE({test_stat['ece']:.5f}) PCOC({test_stat['pcoc']:.5f})")
+
+        if best_val_loss is None or best_val_loss > val_loss:
+            logger.info(f"Best epoch updated(validation loss): {best_epoch} ({best_val_loss:.5f}) -> {epoch} ({val_loss:.5f})")
+            best_epoch = epoch
+            best_val_loss = val_loss
+            best_val_pred = val_pred
+            best_test_pred = test_pred
 
         losses.append({'train': train_loss, 'val': val_loss, 'test': test_loss})
         val_stats.append(val_stat)
         test_stats.append(test_stat)
+
+    result_dir = f'results/{model_name}_{task}/{now:%Y%m%d_%H%M}__seed_{random_seed}/'
+    if not os.path.exists(result_dir):
+        os.makedirs(result_dir)
+
+    eval_stat_csv_fpath = f'{result_dir}/eval_stats.csv'
+    with open(eval_stat_csv_fpath, 'w') as fout:
+        fout.write("epoch,train_loss,val_loss,test_loss,val_auc,val_log_loss,val_ece,val_pcoc,test_auc,test_log_loss,test_ece,test_pcoc\n")
+        for epoch in range(len(losses)):
+            best_mark = "*" if epoch == best_epoch else ""
+            line = [f"{epoch}" + best_mark]
+            loss = losses[epoch]
+            line.extend([f"{loss['train']:.5f}", f"{loss['val']:.5f}", f"{loss['test']:.5f}"])
+            val_stat = val_stats[epoch]
+            line.extend([f"{val_stat['auc']:.5f}", f"{val_stat['log_loss']:.5f}", f"{val_stat['ece']:.5f}", f"{val_stat['pcoc']:.5f}"])
+            test_stat = test_stats[epoch]
+            line.extend([f"{test_stat['auc']:.5f}", f"{test_stat['log_loss']:.5f}", f"{test_stat['ece']:.5f}", f"{test_stat['pcoc']:.5f}"])
+            fout.write(','.join(line) + '\n')
+
+    dump_pred(best_val_pred, f'{result_dir}/best_val_pred.npy')
+    dump_pred(best_test_pred, f'{result_dir}/best_test_pred.npy')
     
-    dump_stats_into_csv(model_name, task, losses, val_stats, test_stats)
-    logger.info('Done')
+    logger.info(f"Result dumped into: {result_dir}")
 
 
 if __name__ == '__main__':
@@ -172,10 +191,11 @@ if __name__ == '__main__':
     parser.add_argument('--validation_search_id_list_path', default='./data/splits/us_validation_search_ids.txt')
     parser.add_argument('--model_name', choices=['singletask_mlp'])
     parser.add_argument('--task', choices=['CTR', 'CTCVR', 'CVR'])
-    parser.add_argument('--epoch', type=int, default=50)
+    parser.add_argument('--target_epoch', type=int, default=50)
     parser.add_argument('--learning_rate', type=float, default=0.001)
     parser.add_argument('--batch_size', type=int, default=2048)
     parser.add_argument('--embed_dim', type=int, default=128)
+    parser.add_argument('--random_seed', default=42)
     parser.add_argument('--device', default='cuda:0')
     parser.add_argument('--debug', default=False)
     args = parser.parse_args()
@@ -184,9 +204,10 @@ if __name__ == '__main__':
          args.validation_search_id_list_path,
          args.model_name,
          args.task,
-         args.epoch,
+         args.target_epoch,
          args.learning_rate,
          args.batch_size,
          args.embed_dim,
+         args.random_seed,
          args.device,
          args.debug)

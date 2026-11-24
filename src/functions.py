@@ -93,4 +93,4 @@ def validate(val_dataloader,
         'pcoc': pcoc(total_labels, total_preds),
         'ece': ece(total_labels, total_preds)
     }
-    return eval_stats, np.mean(losses)
+    return eval_stats, np.mean(losses), total_preds
