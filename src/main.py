@@ -1,4 +1,3 @@
-import datetime
 import os
 import random
 
@@ -58,7 +57,6 @@ def main(dataset_name,
          device,
          debug
      ):
-    now = datetime.datetime.now()
     logger.info('loading training data')
     remove_unclicked_events = (task == 'CVR')
     logger.info(f'task: {task}, remove unclicked events: {remove_unclicked_events}')
@@ -158,7 +156,7 @@ def main(dataset_name,
         val_stats.append(val_stat)
         test_stats.append(test_stat)
 
-    result_dir = f'results/{model_name}_{task}/{now:%Y%m%d_%H%M}__seed_{random_seed}/'
+    result_dir = f'results/{model_name}_{task}/seed_{random_seed}/'
     if not os.path.exists(result_dir):
         os.makedirs(result_dir)
 
