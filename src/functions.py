@@ -25,11 +25,11 @@ def train(train_dataloader,
 
         if task == 'MULTI':
             ctr_output, cvr_output = model(cate_ids, nume_feats)
-            ctr_loss = criterion(ctr_output.squeeze(-1), click_labels.to(device))
-            cvr_loss = criterion(cvr_output.squeeze(-1), conv_labels.to(device))
+            ctr_loss = criterion(ctr_output, click_labels.to(device))
+            cvr_loss = criterion(cvr_output, conv_labels.to(device))
             loss = (ctr_loss + cvr_loss) / 2
         else:
-            output = model(cate_ids, nume_feats).squeeze(-1)
+            output = model(cate_ids, nume_feats)
             if task == 'CTR':
                 labels = click_labels.to(device)
             else:
@@ -80,7 +80,7 @@ def validate(val_dataloader,
             total_labels.extend(conv_labels.tolist())
             total_preds.extend((ctr_output * cvr_output).tolist())
         else:
-            output = model(cate_ids, nume_feats).squeeze(-1)
+            output = model(cate_ids, nume_feats)
             if task == 'CTR':
                 labels = click_labels.to(device)
             else:
