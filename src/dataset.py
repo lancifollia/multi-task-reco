@@ -91,3 +91,6 @@ class AliExpressDataset(torch.utils.data.Dataset):
 
     def get_num_categorical_embeddings(self):
         return self.num_categorical_embeddings
+
+    def get_search_ids(self):
+        return self.search_ids

@@ -39,7 +39,7 @@ def verify_dataloader(dataloader):
         break
 
 
-def dump_pred(array, fpath):
+def dump_np_array(array, fpath):
     with open(fpath, 'wb') as fout:
         np.save(fout, np.array(array))
 
@@ -190,8 +190,11 @@ def main(dataset_name,
                 test_stat = test_stats[epoch][target_eval_task]
                 line.extend([f"{test_stat['auc']:.5f}", f"{test_stat['log_loss']:.5f}", f"{test_stat['ece']:.5f}", f"{test_stat['pcoc']:.5f}"])
                 fout.write(','.join(line) + '\n')
-        dump_pred(best_val_pred, f'{result_dir}/best_val_{target_eval_task}_pred.npy')
-        dump_pred(best_test_pred, f'{result_dir}/best_test_{target_eval_task}_pred.npy')
+        dump_np_array(best_val_pred, f'{result_dir}/best_val_{target_eval_task}_pred.npy')
+        dump_np_array(best_test_pred, f'{result_dir}/best_test_{target_eval_task}_pred.npy')
+
+    dump_np_array(val_data.get_search_ids(), f"{result_dir}/search_id_list_val.npy")
+    dump_np_array(test_data.get_search_ids(), f"{result_dir}/search_id_list_test.npy")
     
     logger.info(f"Result dumped into: {result_dir}")
 
