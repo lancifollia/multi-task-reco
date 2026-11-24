@@ -209,9 +209,9 @@ if __name__ == '__main__':
     parser.add_argument('--learning_rate', type=float, default=0.001)
     parser.add_argument('--batch_size', type=int, default=2048)
     parser.add_argument('--embed_dim', type=int, default=128)
-    parser.add_argument('--random_seed', default=42)
+    parser.add_argument('--random_seed', type=int, default=42)
     parser.add_argument('--device', default='cuda:0')
-    parser.add_argument('--debug', default=False)
+    parser.add_argument('--debug', action="store_true")
     args = parser.parse_args()
     main(args.dataset_name,
          args.dataset_path,
