@@ -172,9 +172,6 @@ def main(dataset_name,
         val_stats.append(val_stat)
         test_stats.append(test_stat)
 
-        if epoch > 2:
-            break
-
     result_dir = f'results/{model_name}_{task}/seed_{random_seed}/'
     if not os.path.exists(result_dir):
         os.makedirs(result_dir)
