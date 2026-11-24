@@ -45,7 +45,6 @@ class SingleTaskMLP(nn.Module):
         self.tower_mlp2 = MLPBlock(tower_dims[0], tower_dims[1])
 
         self.last_linear = nn.Linear(tower_dims[1], 1, bias=True)
-        self.sigmoid = nn.Sigmoid()
 
     def forward(self, cate_ids, nume_feats):
         cate_embeds = self.cate_embeds(cate_ids)
@@ -60,6 +59,6 @@ class SingleTaskMLP(nn.Module):
         out = self.tower_mlp2(out)
 
         out = self.last_linear(out)
-        out = self.sigmoid(out)        
+        out = torch.sigmoid(out)        
 
-        return out
+        return out.squeeze(-1)

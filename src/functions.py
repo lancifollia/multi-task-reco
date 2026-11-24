@@ -13,7 +13,7 @@ def train(train_dataloader,
           epoch,
           device,
           task):
-    assert task in ['CTR', 'CTCVR', 'CVR']
+    assert task in ['CTR', 'CTCVR', 'CVR', 'MULTI']
 
     model.train()
     losses = []
@@ -23,18 +23,24 @@ def train(train_dataloader,
         cate_ids = cate_ids.to(device)
         nume_feats = nume_feats.to(device)
 
-        output = model(cate_ids, nume_feats).squeeze(-1)
-
-        if task == 'CTR':
-            labels = click_labels.to(device)
+        if task == 'MULTI':
+            ctr_output, cvr_output = model(cate_ids, nume_feats)
+            ctr_loss = criterion(ctr_output.squeeze(-1), click_labels.to(device))
+            cvr_loss = criterion(cvr_output.squeeze(-1), conv_labels.to(device))
+            loss = (ctr_loss + cvr_loss) / 2
         else:
-            labels = conv_labels.to(device)
-        loss = criterion(output, labels)
-        losses.append(loss.item())
+            output = model(cate_ids, nume_feats).squeeze(-1)
+            if task == 'CTR':
+                labels = click_labels.to(device)
+            else:
+                labels = conv_labels.to(device)
+            loss = criterion(output, labels)
 
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
+
+        losses.append(loss.item())
 
         if i % 3000 == 0 or i == len(train_dataloader) - 1:
             now = time.time()
@@ -52,7 +58,7 @@ def validate(val_dataloader,
              epoch,
              device,
              task):
-    assert task in ['CTR', 'CTCVR', 'CVR']
+    assert task in ['CTR', 'CTCVR', 'CVR', 'MULTI']
     assert data_type in ['val', 'test']
     data_type = 'Validation' if data_type == 'val' else 'Test'
 
@@ -66,17 +72,24 @@ def validate(val_dataloader,
         cate_ids = cate_ids.to(device)
         nume_feats = nume_feats.to(device)
 
-        output = model(cate_ids, nume_feats).squeeze(-1)
-
-        if task == 'CTR':
-            labels = click_labels.to(device)
+        if task == 'MULTI':
+            ctr_output, cvr_output = model(cate_ids, nume_feats)
+            ctr_loss = criterion(ctr_output, click_labels.to(device))
+            cvr_loss = criterion(cvr_output, conv_labels.to(device))
+            loss = (ctr_loss + cvr_loss) / 2
+            total_labels.extend(conv_labels.tolist())
+            total_preds.extend((ctr_output * cvr_output).tolist())
         else:
-            labels = conv_labels.to(device)
-        loss = criterion(output, labels)
+            output = model(cate_ids, nume_feats).squeeze(-1)
+            if task == 'CTR':
+                labels = click_labels.to(device)
+            else:
+                labels = conv_labels.to(device)
+            loss = criterion(output, labels)
+            total_labels.extend(labels.tolist())
+            total_preds.extend(output.tolist())
 
         losses.append(loss.item())
-        total_labels.extend(labels.tolist())
-        total_preds.extend(output.tolist())
 
         if i % 3000 == 0 or i == len(val_dataloader) - 1:
             now = time.time()
