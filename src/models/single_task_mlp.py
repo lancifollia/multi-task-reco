@@ -8,7 +8,7 @@ class MLPBlock(nn.Module):
         super().__init__()
         self.linear = nn.Linear(in_features, out_features, bias=True)
         self.batch_norm = nn.BatchNorm1d(out_features)
-        self.relu = nn.ReLU(out_features)
+        self.relu = nn.ReLU()
         self.dropout = nn.Dropout(dropout_rate)
 
     def forward(self, x):
