@@ -24,10 +24,10 @@ def train(train_dataloader,
         nume_feats = nume_feats.to(device)
 
         if task == 'MULTI':
-            ctr_output, cvr_output = model(cate_ids, nume_feats)
+            ctr_output, ctcvr_output = model(cate_ids, nume_feats)
             ctr_loss = criterion(ctr_output, click_labels.to(device))
-            cvr_loss = criterion(cvr_output, conv_labels.to(device))
-            loss = (ctr_loss + cvr_loss) / 2
+            ctcvr_loss = criterion(ctcvr_output, conv_labels.to(device))
+            loss = (ctr_loss + ctcvr_loss) / 2
         else:
             output = model(cate_ids, nume_feats)
             if task == 'CTR':
@@ -73,12 +73,12 @@ def validate(val_dataloader,
         nume_feats = nume_feats.to(device)
 
         if task == 'MULTI':
-            ctr_output, cvr_output = model(cate_ids, nume_feats)
+            ctr_output, ctcvr_output = model(cate_ids, nume_feats)
             ctr_loss = criterion(ctr_output, click_labels.to(device))
-            cvr_loss = criterion(cvr_output, conv_labels.to(device))
-            loss = (ctr_loss + cvr_loss) / 2
+            ctcvr_loss = criterion(ctcvr_output, conv_labels.to(device))
+            loss = (ctr_loss + ctcvr_loss) / 2
             total_labels.extend(conv_labels.tolist())
-            total_preds.extend((ctr_output * cvr_output).tolist())
+            total_preds.extend(ctcvr_output.tolist())
         else:
             output = model(cate_ids, nume_feats)
             if task == 'CTR':

@@ -30,9 +30,9 @@ class SharedBottom(nn.Module):
         self.ctr_tower_mlp2 = MLPBlock(tower_dims[0], tower_dims[1])
         self.ctr_linear = nn.Linear(tower_dims[1], 1, bias=True)
 
-        self.cvr_tower_mlp1 = MLPBlock(bottom_dims[1], tower_dims[0])
-        self.cvr_tower_mlp2 = MLPBlock(tower_dims[0], tower_dims[1])
-        self.cvr_linear = nn.Linear(tower_dims[1], 1, bias=True)
+        self.ctcvr_tower_mlp1 = MLPBlock(bottom_dims[1], tower_dims[0])
+        self.ctcvr_tower_mlp2 = MLPBlock(tower_dims[0], tower_dims[1])
+        self.ctcvr_linear = nn.Linear(tower_dims[1], 1, bias=True)
 
     def forward(self, cate_ids, nume_feats):
         cate_embeds = self.cate_embeds(cate_ids)
@@ -48,9 +48,9 @@ class SharedBottom(nn.Module):
         ctr_out = self.ctr_linear(ctr_out)
         ctr_out = torch.sigmoid(ctr_out)
 
-        cvr_out = self.cvr_tower_mlp1(bottom_out)
-        cvr_out = self.cvr_tower_mlp2(cvr_out)
-        cvr_out = self.cvr_linear(cvr_out)
-        cvr_out = torch.sigmoid(cvr_out)
+        ctcvr_out = self.ctcvr_tower_mlp1(bottom_out)
+        ctcvr_out = self.ctcvr_tower_mlp2(ctcvr_out)
+        ctcvr_out = self.ctcvr_linear(ctcvr_out)
+        ctcvr_out = torch.sigmoid(ctcvr_out)
 
-        return ctr_out.squeeze(-1), cvr_out.squeeze(-1)
+        return ctr_out.squeeze(-1), ctcvr_out.squeeze(-1)
