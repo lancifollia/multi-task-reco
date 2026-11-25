@@ -8,12 +8,25 @@ import numpy as np
 
 def read_eval_stat(csv_fpath):
     df = pd.read_csv(csv_fpath)
-    best_epoch = df['val_log_loss'].idxmin()
-    best_epoch_auc = df['test_auc'][best_epoch]
-    best_epoch_logloss = df['test_log_loss'][best_epoch]
-    best_test_auc = df['test_auc'].max()
-    best_test_logloss = df['test_log_loss'].min()
-    return (best_epoch_auc, best_epoch_logloss, best_test_auc, best_test_logloss)
+    assert df['best_epoch'].sum() == 1
+    assert df['best_epoch'].max() == 1
+    best_epoch_by_val_logloss = df['best_epoch'].idxmax()
+    best_auc_by_val_logloss = df['test_auc'][best_epoch_by_val_logloss]
+    best_logloss_by_val_logloss = df['test_log_loss'][best_epoch_by_val_logloss]
+
+    best_epoch_by_test_auc = 0
+    best_test_auc = 0
+    for epoch, row in df.iterrows():
+        assert epoch == row['epoch']
+        if row['test_auc'] > best_test_auc:
+            best_test_auc = row['test_auc']
+            best_epoch_by_test_auc = epoch
+        if epoch - best_epoch_by_test_auc > 2:
+            break
+    best_auc_by_test_auc = df['test_auc'][best_epoch_by_test_auc]
+    best_logloss_by_test_auc = df['test_log_loss'][best_epoch_by_test_auc]
+    return (best_auc_by_val_logloss, best_logloss_by_val_logloss, best_auc_by_test_auc, best_logloss_by_test_auc)
+
 
 def summarize(result_dir_root):
     print(f"Result dir root: {result_dir_root}\n")
@@ -22,10 +35,10 @@ def summarize(result_dir_root):
         exp_dir_full_path = os.path.join(result_dir_root, exp_dir)
         random_seeds = []
         tasks = set()
-        best_epoch_aucs = defaultdict(list)
-        best_epoch_loglosses = defaultdict(list)
-        best_test_aucs = defaultdict(list)
-        best_test_loglosses = defaultdict(list)
+        aucs_by_val_logloss = defaultdict(list)
+        loglosses_by_val_logloss = defaultdict(list)
+        aucs_by_test_auc = defaultdict(list)
+        loglosses_by_test_auc = defaultdict(list)
         seed_dirs = list(os.walk(exp_dir_full_path))[0][1]
         for seed in seed_dirs:
             random_seeds.append(int(seed.rsplit('_', 1)[1]))
@@ -34,17 +47,17 @@ def summarize(result_dir_root):
             for eval_stat_fname in eval_stat_fnames:
                 task = eval_stat_fname.rsplit('_', 1)[1].replace('.csv', '')
                 tasks.add(task)
-                (best_epoch_auc, best_epoch_logloss, best_test_auc, best_test_logloss) = \
+                (best_auc_by_val_logloss, best_logloss_by_val_logloss, best_auc_by_test_auc, best_logloss_by_test_auc) = \
                     read_eval_stat(os.path.join(seed_dir_full_path, eval_stat_fname))
-                best_epoch_aucs[task].append(best_epoch_auc)
-                best_epoch_loglosses[task].append(best_epoch_logloss)
-                best_test_aucs[task].append(best_test_auc)
-                best_test_loglosses[task].append(best_test_logloss)
-        print(f"# {exp_dir} | averaged by {len(random_seeds)} trial(s) | random seeds: {random_seeds}")
+                aucs_by_val_logloss[task].append(best_auc_by_val_logloss)
+                loglosses_by_val_logloss[task].append(best_logloss_by_val_logloss)
+                aucs_by_test_auc[task].append(best_auc_by_test_auc)
+                loglosses_by_test_auc[task].append(best_logloss_by_test_auc)
+        print(f"## {exp_dir} | averaged by {len(random_seeds)} trial(s) | random seeds: {random_seeds}")
         for task in tasks:
-            print(f"- {task}")
-            print(f"At best epoch: AUC({np.mean(best_epoch_aucs[task]):.5f}) Logloss({np.mean(best_epoch_loglosses[task]):.5f})")
-            print(f"best value: AUC({np.mean(best_test_aucs[task]):.5f}) Logloss({np.mean(best_test_loglosses[task]):.5f})")
+            print(f"# {task}")
+            print(f"AUC({np.mean(aucs_by_val_logloss[task]):.5f}) Logloss({np.mean(loglosses_by_val_logloss[task]):.5f}) - the best epoch selected by validation logloss")
+            print(f"AUC({np.mean(aucs_by_test_auc[task]):.5f}) Logloss({np.mean(loglosses_by_test_auc[task]):.5f}) - the best epoch selected by test auc:")
         print()
 
 
