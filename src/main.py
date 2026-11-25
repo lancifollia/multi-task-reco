@@ -39,9 +39,9 @@ def verify_dataloader(dataloader):
         break
 
 
-def dump_np_array(array, fpath):
+def dump_np_array(array, fpath, dtype):
     with open(fpath, 'wb') as fout:
-        np.save(fout, np.array(array))
+        np.save(fout, np.array(array).astype(dtype))
 
 
 def get_target_eval_tasks(task):
@@ -129,6 +129,8 @@ def main(dataset_name,
     test_stats = []
 
     best_epoch = 0
+    is_best_epoch_freezed = False
+    early_stopping_patience = 2
     best_val_loss = 1000
     best_val_pred, best_test_pred = [], []
 
@@ -161,12 +163,16 @@ def main(dataset_name,
             logger.info(f"task {target_eval_task}: valdation AUC({_val_stat['auc']:.5f}) LogLoss({_val_stat['log_loss']:.5f}) ECE({_val_stat['ece']:.5f}) PCOC({_val_stat['pcoc']:.5f})")
             logger.info(f"task {target_eval_task}: test AUC({_test_stat['auc']:.5f}) LogLoss({_test_stat['log_loss']:.5f}) ECE({_test_stat['ece']:.5f}) PCOC({_test_stat['pcoc']:.5f})")
 
-        if best_val_loss is None or best_val_loss > val_loss:
+        if (is_best_epoch_freezed is False) and (best_val_loss is None or best_val_loss > val_loss):
             logger.info(f"Best epoch updated(validation loss): {best_epoch} ({best_val_loss:.5f}) -> {epoch} ({val_loss:.5f})")
             best_epoch = epoch
             best_val_loss = val_loss
             best_val_pred = val_pred
             best_test_pred = test_pred
+
+        if epoch - best_epoch > early_stopping_patience:
+            logger.info(f"Freeze the best epoch to {best_epoch}.")
+            is_best_epoch_freezed = True
 
         losses.append({'train': train_loss, 'val': val_loss, 'test': test_loss})
         val_stats.append(val_stat)
@@ -179,9 +185,10 @@ def main(dataset_name,
     for target_eval_task in get_target_eval_tasks(task):
         eval_stat_csv_fpath = f'{result_dir}/eval_stats_{target_eval_task}.csv'
         with open(eval_stat_csv_fpath, 'w') as fout:
-            fout.write("epoch,train_loss,val_loss,test_loss,val_auc,val_log_loss,val_ece,val_pcoc,test_auc,test_log_loss,test_ece,test_pcoc\n")
+            fout.write("epoch,best_epoch,train_loss,val_loss,test_loss,val_auc,val_log_loss,val_ece,val_pcoc,test_auc,test_log_loss,test_ece,test_pcoc\n")
             for epoch in range(len(losses)):
                 line = [f"{epoch}"]
+                line.append("1") if epoch == best_epoch else line.append("0")
                 loss = losses[epoch]
                 line.extend([f"{loss['train']:.5f}", f"{loss['val']:.5f}", f"{loss['test']:.5f}"])
                 val_stat = val_stats[epoch][target_eval_task]
@@ -189,11 +196,11 @@ def main(dataset_name,
                 test_stat = test_stats[epoch][target_eval_task]
                 line.extend([f"{test_stat['auc']:.5f}", f"{test_stat['log_loss']:.5f}", f"{test_stat['ece']:.5f}", f"{test_stat['pcoc']:.5f}"])
                 fout.write(','.join(line) + '\n')
-        dump_np_array(best_val_pred, f'{result_dir}/best_val_{target_eval_task}_pred.npy')
-        dump_np_array(best_test_pred, f'{result_dir}/best_test_{target_eval_task}_pred.npy')
+        dump_np_array(best_val_pred[task], f'{result_dir}/best_val_{target_eval_task}_pred.npy', np.float32)
+        dump_np_array(best_test_pred[task], f'{result_dir}/best_test_{target_eval_task}_pred.npy', np.float32)
 
-    dump_np_array(val_data.get_search_ids(), f"{result_dir}/search_id_list_val.npy")
-    dump_np_array(test_data.get_search_ids(), f"{result_dir}/search_id_list_test.npy")
+    dump_np_array(val_data.get_search_ids(), f"{result_dir}/search_id_list_val.npy", np.int32)
+    dump_np_array(test_data.get_search_ids(), f"{result_dir}/search_id_list_test.npy", np.int32)
     
     logger.info(f"Result dumped into: {result_dir}")
 
