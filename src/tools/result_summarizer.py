@@ -21,7 +21,7 @@ def read_eval_stat(csv_fpath):
         if row['test_auc'] > best_test_auc:
             best_test_auc = row['test_auc']
             best_epoch_by_test_auc = epoch
-        if epoch - best_epoch_by_test_auc > 2:
+        if epoch - best_epoch_by_test_auc >= 2:
             break
     best_auc_by_test_auc = df['test_auc'][best_epoch_by_test_auc]
     best_logloss_by_test_auc = df['test_log_loss'][best_epoch_by_test_auc]

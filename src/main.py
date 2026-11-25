@@ -170,7 +170,7 @@ def main(dataset_name,
             best_val_pred = val_pred
             best_test_pred = test_pred
 
-        if epoch - best_epoch > early_stopping_patience:
+        if epoch - best_epoch >= early_stopping_patience:
             logger.info(f"Freeze the best epoch to {best_epoch}.")
             is_best_epoch_freezed = True
 
