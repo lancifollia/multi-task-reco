@@ -181,8 +181,7 @@ def main(dataset_name,
         with open(eval_stat_csv_fpath, 'w') as fout:
             fout.write("epoch,train_loss,val_loss,test_loss,val_auc,val_log_loss,val_ece,val_pcoc,test_auc,test_log_loss,test_ece,test_pcoc\n")
             for epoch in range(len(losses)):
-                best_mark = "*" if epoch == best_epoch else ""
-                line = [f"{epoch}" + best_mark]
+                line = [f"{epoch}"]
                 loss = losses[epoch]
                 line.extend([f"{loss['train']:.5f}", f"{loss['val']:.5f}", f"{loss['test']:.5f}"])
                 val_stat = val_stats[epoch][target_eval_task]
