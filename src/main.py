@@ -129,8 +129,6 @@ def main(dataset_name,
     test_stats = []
 
     best_epoch = 0
-    is_best_epoch_freezed = False
-    early_stopping_patience = 2
     best_val_loss = 1000
     best_val_pred, best_test_pred = [], []
 
@@ -163,16 +161,12 @@ def main(dataset_name,
             logger.info(f"task {target_eval_task}: valdation AUC({_val_stat['auc']:.5f}) LogLoss({_val_stat['log_loss']:.5f}) ECE({_val_stat['ece']:.5f}) PCOC({_val_stat['pcoc']:.5f})")
             logger.info(f"task {target_eval_task}: test AUC({_test_stat['auc']:.5f}) LogLoss({_test_stat['log_loss']:.5f}) ECE({_test_stat['ece']:.5f}) PCOC({_test_stat['pcoc']:.5f})")
 
-        if (is_best_epoch_freezed is False) and (best_val_loss is None or best_val_loss > val_loss):
+        if best_val_loss is None or best_val_loss > val_loss:
             logger.info(f"Best epoch updated(validation loss): {best_epoch} ({best_val_loss:.5f}) -> {epoch} ({val_loss:.5f})")
             best_epoch = epoch
             best_val_loss = val_loss
             best_val_pred = val_pred
             best_test_pred = test_pred
-
-        if epoch - best_epoch >= early_stopping_patience:
-            logger.info(f"Freeze the best epoch to {best_epoch}.")
-            is_best_epoch_freezed = True
 
         losses.append({'train': train_loss, 'val': val_loss, 'test': test_loss})
         val_stats.append(val_stat)
