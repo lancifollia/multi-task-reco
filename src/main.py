@@ -44,7 +44,7 @@ def dump_np_array(array, fpath, dtype):
         np.save(fout, np.array(array).astype(dtype))
 
 
-def get_target_eval_tasks(task):
+def get_target_eval_tasks(task, model_name):
     if task == 'CTR':
         return ['CTR']
     elif task == 'CVR':
@@ -52,7 +52,10 @@ def get_target_eval_tasks(task):
     elif task == 'CTCVR':
         return ['CTCVR']
     elif task == 'MULTI':
-        return ['CTR', 'CTCVR', 'CVR', 'CVR-clicked']
+        if model_name == 'shared_bottom':
+            return ['CTR', 'CTCVR']
+        else:
+            return ['CTR', 'CTCVR', 'CVR', 'CVR-clicked']
     else:
         raise ValueError(f"Invalid task: {task}")
 
@@ -155,7 +158,7 @@ def main(dataset_name,
                                                    device,
                                                    task)
         logger.info(f"epoch {epoch} loss: train({train_loss:.7f}) val({val_loss:.7f}) test({test_loss:.7f})")
-        for target_eval_task in get_target_eval_tasks(task):
+        for target_eval_task in get_target_eval_tasks(task, model_name):
             _val_stat = val_stat[target_eval_task]
             _test_stat = test_stat[target_eval_task]
             logger.info(f"task {target_eval_task}: valdation AUC({_val_stat['auc']:.7f}) LogLoss({_val_stat['log_loss']:.7f}) ECE({_val_stat['ece']:.7f}) PCOC({_val_stat['pcoc']:.7f})")
@@ -176,7 +179,7 @@ def main(dataset_name,
     if not os.path.exists(result_dir):
         os.makedirs(result_dir)
 
-    for target_eval_task in get_target_eval_tasks(task):
+    for target_eval_task in get_target_eval_tasks(task, model_name):
         eval_stat_csv_fpath = f'{result_dir}/eval_stats_{target_eval_task}.csv'
         with open(eval_stat_csv_fpath, 'w') as fout:
             fout.write("epoch,best_epoch,train_loss,val_loss,test_loss,val_auc,val_log_loss,val_ece,val_pcoc,test_auc,test_log_loss,test_ece,test_pcoc\n")
