@@ -46,11 +46,13 @@ class SharedBottom(nn.Module):
         ctr_out = self.ctr_tower_mlp1(bottom_out)
         ctr_out = self.ctr_tower_mlp2(ctr_out)
         ctr_out = self.ctr_linear(ctr_out)
-        ctr_out = torch.sigmoid(ctr_out)
+        p_ctr = torch.sigmoid(ctr_out).squeeze(-1)
 
         ctcvr_out = self.ctcvr_tower_mlp1(bottom_out)
         ctcvr_out = self.ctcvr_tower_mlp2(ctcvr_out)
         ctcvr_out = self.ctcvr_linear(ctcvr_out)
-        ctcvr_out = torch.sigmoid(ctcvr_out)
+        p_ctcvr = torch.sigmoid(ctcvr_out).squeeze(-1)
 
-        return ctr_out.squeeze(-1), ctcvr_out.squeeze(-1)
+        p_cvr = p_ctcvr / p_ctr
+
+        return p_ctr, p_cvr, p_ctcvr

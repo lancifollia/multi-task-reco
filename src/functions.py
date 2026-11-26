@@ -26,7 +26,7 @@ def train(train_dataloader,
         conv_labels = conv_labels.to(device)
 
         if task == 'MULTI':
-            ctr_output, ctcvr_output = model(cate_ids, nume_feats)
+            ctr_output, _, ctcvr_output = model(cate_ids, nume_feats)
             ctr_loss = criterion(ctr_output, click_labels)
             ctcvr_loss = criterion(ctcvr_output, conv_labels)
             loss = (ctr_loss + ctcvr_loss) / 2
@@ -77,7 +77,7 @@ def evaluate(val_dataloader,
         conv_labels = conv_labels.to(device)
 
         if task == 'MULTI':
-            ctr_output, ctcvr_output = model(cate_ids, nume_feats)
+            ctr_output, cvr_output, ctcvr_output = model(cate_ids, nume_feats)
             ctr_loss = criterion(ctr_output, click_labels)
             ctcvr_loss = criterion(ctcvr_output, conv_labels)
             loss = (ctr_loss + ctcvr_loss) / 2
@@ -85,6 +85,14 @@ def evaluate(val_dataloader,
             total_preds['CTR'].extend(ctr_output.tolist())
             total_labels['CTCVR'].extend(conv_labels.tolist())
             total_preds['CTCVR'].extend(ctcvr_output.tolist())
+
+            clicked_event_indices = (click_labels == 1)
+            clicked_cvr_output = cvr_output[clicked_event_indices]
+            clicked_conv_labels = conv_labels[clicked_event_indices]
+            total_labels['CVR'].extend(conv_labels.tolist())
+            total_preds['CVR'].extend(cvr_output.tolist())
+            total_labels['CVR-clicked'].extend(clicked_conv_labels.tolist())
+            total_preds['CVR-clicked'].extend(clicked_cvr_output.tolist())
         else:
             output = model(cate_ids, nume_feats)
             if task == 'CTR':

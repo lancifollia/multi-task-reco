@@ -46,8 +46,8 @@ class ESMM(nn.Module):
         nume_feat = self.nume_linear(nume_feats)
         input = torch.cat((cate_feat, nume_feat), dim=1)
 
-        ctr_out = self.ctr_tower(input).squeeze(-1)
-        cvr_out = self.cvr_tower(input).squeeze(-1)
-        ctcvr_out = ctr_out * cvr_out
+        p_ctr = self.ctr_tower(input).squeeze(-1)
+        p_cvr = self.cvr_tower(input).squeeze(-1)
+        p_ctcvr = p_ctr * p_cvr
 
-        return ctr_out, cvr_out, ctcvr_out
+        return p_ctr, p_cvr, p_ctcvr
