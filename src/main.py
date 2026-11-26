@@ -154,15 +154,15 @@ def main(dataset_name,
                                                    epoch,
                                                    device,
                                                    task)
-        logger.info(f"epoch {epoch} loss: train({train_loss:.5f}) val({val_loss:.5f}) test({test_loss:.5f})")
+        logger.info(f"epoch {epoch} loss: train({train_loss:.7f}) val({val_loss:.7f}) test({test_loss:.7f})")
         for target_eval_task in get_target_eval_tasks(task):
             _val_stat = val_stat[target_eval_task]
             _test_stat = test_stat[target_eval_task]
-            logger.info(f"task {target_eval_task}: valdation AUC({_val_stat['auc']:.5f}) LogLoss({_val_stat['log_loss']:.5f}) ECE({_val_stat['ece']:.5f}) PCOC({_val_stat['pcoc']:.5f})")
-            logger.info(f"task {target_eval_task}: test AUC({_test_stat['auc']:.5f}) LogLoss({_test_stat['log_loss']:.5f}) ECE({_test_stat['ece']:.5f}) PCOC({_test_stat['pcoc']:.5f})")
+            logger.info(f"task {target_eval_task}: valdation AUC({_val_stat['auc']:.7f}) LogLoss({_val_stat['log_loss']:.7f}) ECE({_val_stat['ece']:.7f}) PCOC({_val_stat['pcoc']:.7f})")
+            logger.info(f"task {target_eval_task}: test AUC({_test_stat['auc']:.7f}) LogLoss({_test_stat['log_loss']:.7f}) ECE({_test_stat['ece']:.7f}) PCOC({_test_stat['pcoc']:.7f})")
 
         if best_val_loss is None or best_val_loss > val_loss:
-            logger.info(f"Best epoch updated(validation loss): {best_epoch} ({best_val_loss:.5f}) -> {epoch} ({val_loss:.5f})")
+            logger.info(f"Best epoch updated(validation loss): {best_epoch} ({best_val_loss:.7f}) -> {epoch} ({val_loss:.7f})")
             best_epoch = epoch
             best_val_loss = val_loss
             best_val_pred = val_pred
@@ -184,11 +184,11 @@ def main(dataset_name,
                 line = [f"{epoch}"]
                 line.append("1") if epoch == best_epoch else line.append("0")
                 loss = losses[epoch]
-                line.extend([f"{loss['train']:.5f}", f"{loss['val']:.5f}", f"{loss['test']:.5f}"])
+                line.extend([f"{loss['train']:.7f}", f"{loss['val']:.7f}", f"{loss['test']:.7f}"])
                 val_stat = val_stats[epoch][target_eval_task]
-                line.extend([f"{val_stat['auc']:.5f}", f"{val_stat['log_loss']:.5f}", f"{val_stat['ece']:.5f}", f"{val_stat['pcoc']:.5f}"])
+                line.extend([f"{val_stat['auc']:.7f}", f"{val_stat['log_loss']:.7f}", f"{val_stat['ece']:.7f}", f"{val_stat['pcoc']:.7f}"])
                 test_stat = test_stats[epoch][target_eval_task]
-                line.extend([f"{test_stat['auc']:.5f}", f"{test_stat['log_loss']:.5f}", f"{test_stat['ece']:.5f}", f"{test_stat['pcoc']:.5f}"])
+                line.extend([f"{test_stat['auc']:.7f}", f"{test_stat['log_loss']:.7f}", f"{test_stat['ece']:.7f}", f"{test_stat['pcoc']:.7f}"])
                 fout.write(','.join(line) + '\n')
         dump_np_array(best_val_pred[target_eval_task], f'{result_dir}/best_val_{target_eval_task}_pred.npy', np.float32)
         dump_np_array(best_test_pred[target_eval_task], f'{result_dir}/best_test_{target_eval_task}_pred.npy', np.float32)
