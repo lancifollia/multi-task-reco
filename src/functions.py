@@ -86,13 +86,14 @@ def evaluate(val_dataloader,
             total_labels['CTCVR'].extend(conv_labels.tolist())
             total_preds['CTCVR'].extend(ctcvr_output.tolist())
 
-            clicked_event_indices = (click_labels == 1)
-            clicked_cvr_output = cvr_output[clicked_event_indices]
-            clicked_conv_labels = conv_labels[clicked_event_indices]
-            total_labels['CVR'].extend(conv_labels.tolist())
-            total_preds['CVR'].extend(cvr_output.tolist())
-            total_labels['CVR-clicked'].extend(clicked_conv_labels.tolist())
-            total_preds['CVR-clicked'].extend(clicked_cvr_output.tolist())
+            if cvr_output is not None:
+                clicked_event_indices = (click_labels == 1)
+                clicked_cvr_output = cvr_output[clicked_event_indices]
+                clicked_conv_labels = conv_labels[clicked_event_indices]
+                total_labels['CVR'].extend(conv_labels.tolist())
+                total_preds['CVR'].extend(cvr_output.tolist())
+                total_labels['CVR-clicked'].extend(clicked_conv_labels.tolist())
+                total_preds['CVR-clicked'].extend(clicked_cvr_output.tolist())
         else:
             output = model(cate_ids, nume_feats)
             if task == 'CTR':

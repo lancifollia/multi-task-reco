@@ -53,6 +53,4 @@ class SharedBottom(nn.Module):
         ctcvr_out = self.ctcvr_linear(ctcvr_out)
         p_ctcvr = torch.sigmoid(ctcvr_out).squeeze(-1)
 
-        p_cvr = p_ctcvr / p_ctr
-
-        return p_ctr, p_cvr, p_ctcvr
+        return p_ctr, None, p_ctcvr
