@@ -52,7 +52,7 @@ def get_target_eval_tasks(task):
     elif task == 'CTCVR':
         return ['CTCVR']
     elif task == 'MULTI':
-        return ['CTR', 'CTCVR']
+        return ['CTR', 'CTCVR', 'CVR', 'CVR-clicked']
     else:
         raise ValueError(f"Invalid task: {task}")
 
