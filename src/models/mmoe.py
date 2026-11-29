@@ -77,8 +77,8 @@ class MMoE(nn.Module):
         ctr_gate_out = self.ctr_gate(input)
         ctcvr_gate_out = self.ctcvr_gate(input)
 
-        ctr_gated = torch.bmm(ctr_gate_out.unsqueeze(1), expert_out).squeeze()
-        ctcvr_gated = torch.bmm(ctcvr_gate_out.unsqueeze(1), expert_out).squeeze()
+        ctr_gated = torch.bmm(ctr_gate_out.unsqueeze(1), expert_out).squeeze(1)
+        ctcvr_gated = torch.bmm(ctcvr_gate_out.unsqueeze(1), expert_out).squeeze(1)
 
         ctr_out = self.ctr_tower_mlp1(ctr_gated)
         ctr_out = self.ctr_tower_mlp2(ctr_out)
