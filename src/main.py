@@ -52,10 +52,10 @@ def get_target_eval_tasks(task, model_name):
     elif task == 'CTCVR':
         return ['CTCVR']
     elif task == 'MULTI':
-        if model_name == 'shared_bottom':
-            return ['CTR', 'CTCVR']
-        else:
+        if model_name == 'esmm':
             return ['CTR', 'CTCVR', 'CVR', 'CVR-clicked']
+        else:
+            return ['CTR', 'CTCVR']
     else:
         raise ValueError(f"Invalid task: {task}")
 
@@ -209,7 +209,7 @@ if __name__ == '__main__':
     parser.add_argument('--dataset_name', default='AliExpress_US', choices=['AliExpress_US'])
     parser.add_argument('--dataset_path', default='./data/')
     parser.add_argument('--validation_search_id_list_path', default='./data/splits/us_validation_search_ids.txt')
-    parser.add_argument('--model_name', choices=['singletask_mlp', 'shared_bottom', 'esmm'])
+    parser.add_argument('--model_name', choices=['singletask_mlp', 'shared_bottom', 'esmm', 'mmoe'])
     parser.add_argument('--task', choices=['CTR', 'CTCVR', 'CVR', 'MULTI'])
     parser.add_argument('--target_epoch', type=int, default=50)
     parser.add_argument('--learning_rate', type=float, default=0.001)
