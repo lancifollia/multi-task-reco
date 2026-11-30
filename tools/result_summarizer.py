@@ -86,4 +86,8 @@ def summarize(result_dir_root):
 
 
 if __name__ == '__main__':
-    summarize(sys.argv[1])
+    if len(sys.argv) > 1:
+        target_dir = sys.argv[1]
+    else:
+        target_dir = 'results'
+    summarize(target_dir)
