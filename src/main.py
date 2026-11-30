@@ -8,7 +8,7 @@ from loguru import logger
 
 from dataset import AliExpressDataset
 from functions import train, evaluate
-from models import get_model
+from models import get_model, SUPPORTED_MODELS
 
 
 def set_random_seed(random_seed: int) -> None:
@@ -209,7 +209,7 @@ if __name__ == '__main__':
     parser.add_argument('--dataset_name', default='AliExpress_US', choices=['AliExpress_US'])
     parser.add_argument('--dataset_path', default='./data/')
     parser.add_argument('--validation_search_id_list_path', default='./data/splits/us_validation_search_ids.txt')
-    parser.add_argument('--model_name', choices=['singletask_mlp', 'shared_bottom', 'esmm', 'mmoe', 'ple'])
+    parser.add_argument('--model_name', choices=SUPPORTED_MODELS)
     parser.add_argument('--task', choices=['CTR', 'CTCVR', 'CVR', 'MULTI'])
     parser.add_argument('--target_epoch', type=int, default=50)
     parser.add_argument('--learning_rate', type=float, default=0.001)

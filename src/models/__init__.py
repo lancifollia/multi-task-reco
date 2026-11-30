@@ -5,6 +5,9 @@ from models.mmoe import MMoE
 from models.ple import PLE
 
 
+SUPPORTED_MODELS = ['singletask_mlp', 'shared_bottom', 'esmm', 'mmoe', 'ple']
+
+
 def get_model(model_name, num_cate_feats, num_cate_embeds, num_nume_feats, embed_dim):
     if model_name == 'singletask_mlp':
         model = SingleTaskMLP(num_cate_feats,
@@ -39,7 +42,7 @@ def get_model(model_name, num_cate_feats, num_cate_embeds, num_nume_feats, embed
                     num_cate_embeds,
                     num_nume_feats,
                     embed_dim,
-                    num_task_specific_experts=2,
+                    num_task_specific_experts=3,
                     num_shared_experts=4,
                     expert_dims=[64, 32],
                     tower_dims=[128, 64])
