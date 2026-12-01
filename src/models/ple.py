@@ -15,7 +15,8 @@ class PLE(nn.Module):
                  embed_dim,
                  num_task_specific_experts,
                  num_shared_experts,
-                 expert_dims,
+                 ext_expert_dims,
+                 cgc_expert_dims,
                  tower_dims):
         super().__init__()
         self.num_cate_feats = num_cate_feats
@@ -29,11 +30,12 @@ class PLE(nn.Module):
         self.num_shared_experts = num_shared_experts
 
         # Extraction Network Layer
-        self.ext_ctr_experts = nn.ModuleList([ExpertBlock(self.input_dim, expert_dims)
+        assert len(ext_expert_dims) > 0
+        self.ext_ctr_experts = nn.ModuleList([ExpertBlock(self.input_dim, ext_expert_dims)
                                               for _ in range(self.num_task_specific_experts)])
-        self.ext_ctcvr_experts = nn.ModuleList([ExpertBlock(self.input_dim, expert_dims)
+        self.ext_ctcvr_experts = nn.ModuleList([ExpertBlock(self.input_dim, ext_expert_dims)
                                                 for _ in range(self.num_task_specific_experts)])
-        self.ext_shared_experts = nn.ModuleList([ExpertBlock(self.input_dim, expert_dims)
+        self.ext_shared_experts = nn.ModuleList([ExpertBlock(self.input_dim, ext_expert_dims)
                                                  for _ in range(self.num_shared_experts)])
         self.ext_ctr_gate = GatingBlock(self.input_dim,
                                         (self.num_task_specific_experts + self.num_shared_experts))
@@ -43,24 +45,25 @@ class PLE(nn.Module):
                                            (2 * self.num_task_specific_experts + self.num_shared_experts))
 
         # Customized Gate Control Layer
-        self.cgc_ctr_experts = nn.ModuleList([ExpertBlock(expert_dims[-1], expert_dims)
+        assert len(cgc_expert_dims) > 0
+        self.cgc_ctr_experts = nn.ModuleList([ExpertBlock(ext_expert_dims[-1], cgc_expert_dims)
                                               for _ in range(self.num_task_specific_experts)])
-        self.cgc_ctcvr_experts = nn.ModuleList([ExpertBlock(expert_dims[-1], expert_dims)
+        self.cgc_ctcvr_experts = nn.ModuleList([ExpertBlock(ext_expert_dims[-1], cgc_expert_dims)
                                                 for _ in range(self.num_task_specific_experts)])
-        self.cgc_shared_experts = nn.ModuleList([ExpertBlock(expert_dims[-1], expert_dims)
+        self.cgc_shared_experts = nn.ModuleList([ExpertBlock(ext_expert_dims[-1], cgc_expert_dims)
                                                  for _ in range(self.num_shared_experts)])
-        self.cgc_ctr_gate = GatingBlock(expert_dims[-1],
+        self.cgc_ctr_gate = GatingBlock(ext_expert_dims[-1],
                                         (self.num_task_specific_experts + self.num_shared_experts))
-        self.cgc_ctcvr_gate = GatingBlock(expert_dims[-1],
+        self.cgc_ctcvr_gate = GatingBlock(ext_expert_dims[-1],
                                           (self.num_task_specific_experts + self.num_shared_experts))
 
         # Towers
         assert len(tower_dims) == 2
-        self.ctr_tower_mlp1 = MLPBlock(expert_dims[-1], tower_dims[0])
+        self.ctr_tower_mlp1 = MLPBlock(cgc_expert_dims[-1], tower_dims[0])
         self.ctr_tower_mlp2 = MLPBlock(tower_dims[0], tower_dims[1])
         self.ctr_linear = nn.Linear(tower_dims[1], 1, bias=True)
 
-        self.ctcvr_tower_mlp1 = MLPBlock(expert_dims[-1], tower_dims[0])
+        self.ctcvr_tower_mlp1 = MLPBlock(cgc_expert_dims[-1], tower_dims[0])
         self.ctcvr_tower_mlp2 = MLPBlock(tower_dims[0], tower_dims[1])
         self.ctcvr_linear = nn.Linear(tower_dims[1], 1, bias=True)
 

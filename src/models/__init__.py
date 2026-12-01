@@ -35,16 +35,17 @@ def get_model(model_name, num_cate_feats, num_cate_embeds, num_nume_feats, embed
                      num_nume_feats,
                      embed_dim,
                      num_experts=8,
-                     expert_dims=[64, 32],
+                     expert_dims=[512, 256],
                      tower_dims=[128, 64])
     elif model_name == 'ple':
         model = PLE(num_cate_feats,
                     num_cate_embeds,
                     num_nume_feats,
                     embed_dim,
-                    num_task_specific_experts=3,
+                    num_task_specific_experts=4,
                     num_shared_experts=4,
-                    expert_dims=[64, 32],
+                    ext_expert_dims=[512],
+                    cgc_expert_dims=[256],
                     tower_dims=[128, 64])
     else:
         raise ValueError(f"Unsupported model: {model_name}")

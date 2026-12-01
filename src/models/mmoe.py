@@ -22,14 +22,14 @@ class ExpertBlock(nn.Module):
     def __init__(self, input_dim, expert_dims):
         super().__init__()
 
-        assert len(expert_dims) == 2
-        self.mlp1 = MLPBlock(input_dim, expert_dims[0])
-        self.mlp2 = MLPBlock(expert_dims[0], expert_dims[1])
+        assert len(expert_dims) > 0
+        self.mlps = nn.Sequential()
+        for i in range(len(expert_dims)):
+            _input_dim = input_dim if i == 0 else expert_dims[i-1]
+            self.mlps.append(MLPBlock(_input_dim, expert_dims[i]))
 
     def forward(self, x):
-        out = self.mlp1(x)
-        out = self.mlp2(out)
-        return out
+        return self.mlps(x)
 
 
 class MMoE(nn.Module):
