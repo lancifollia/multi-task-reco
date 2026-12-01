@@ -80,8 +80,8 @@ def summarize(result_dir_root):
         print(f"## {exp_dir} | averaged by {len(random_seeds)} trial(s) | random seeds: {random_seeds}")
         for task in tasks:
             print(f"# {task}")
-            print(f"AUC({np.mean(aucs_by_val_logloss[task]):.5f}) Logloss({np.mean(loglosses_by_val_logloss[task]):.5f}) - best epoch selected validation log loss")
-            print(f"AUC({np.mean(aucs_by_test_auc[task]):.5f}) Logloss({np.mean(loglosses_by_test_auc[task]):.5f}) - best epoch selected test AUC")
+            print(f"AUC({np.mean(aucs_by_val_logloss[task]):.6f} ± {np.std(aucs_by_val_logloss[task]):.6f}) Logloss({np.mean(loglosses_by_val_logloss[task]):.6f} ± {np.std(loglosses_by_val_logloss[task]):.6f}) - best epoch selected validation log loss")
+            print(f"AUC({np.mean(aucs_by_test_auc[task]):.6f} ± {np.std(aucs_by_test_auc[task]):.6f}) Logloss({np.mean(loglosses_by_test_auc[task]):.6f} ± {np.std(loglosses_by_test_auc[task]):.6f}) - best epoch selected test AUC")
         print()
 
 
