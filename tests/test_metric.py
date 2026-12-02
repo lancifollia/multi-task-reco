@@ -16,6 +16,12 @@ def test_auc_hand_examples():
     preds = [0.15, 0.4, 0.1, 0.3, 0.2]
     assert np.isclose(auc(labels, preds), 0.0)
 
+def test_auc_hand_examples_with_weights():
+    labels = [1, 0, 1, 0, 0]
+    preds = [0.9, 0.3, 0.6, 0.7, 0.1]
+    weights = [1, 2, 3, 4, 5]
+    assert np.isclose(auc(labels, preds, weights), 32 / 44)
+
 def test_auc_constant_pred():
     labels = [1, 0, 1, 0, 0]
     preds = [0.5, 0.5, 0.5, 0.5, 0.5]

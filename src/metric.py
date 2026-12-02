@@ -21,14 +21,23 @@ def _validate_input(labels, preds):
         raise ValueError('preds must be in [0, 1]')
 
 
-def auc(labels, preds):
+def auc(labels, preds, weights=None):
     labels = np.asarray(labels)
     preds = np.asarray(preds, dtype=np.float64)
     _validate_input(labels, preds)
+    if weights is None:
+        weights = np.full((labels.shape[0],), 1.0, dtype=np.float64)
+    else:
+        weights = np.asarray(weights, dtype=np.float64)
+    assert (len(weights.shape) == 1) and (weights.shape[0] == labels.shape[0])
 
     pos = preds[labels == 1]
+    pos_weights = weights[labels == 1]
     neg = preds[labels == 0]
-    neg.sort()
+    neg_weights = weights[labels == 0]
+    neg_sorted_indices = np.argsort(neg)
+    neg = neg[neg_sorted_indices]
+    neg_weights_cum = np.cumulative_sum(neg_weights[neg_sorted_indices], include_initial=True)
 
     if pos.shape[0] == 0 or neg.shape[0] == 0:
         raise ValueError(
@@ -39,9 +48,10 @@ def auc(labels, preds):
     left_indices = np.searchsorted(neg, pos, side='left')
     right_indices = np.searchsorted(neg, pos, side='right')
 
-    wins = left_indices.sum()
-    ties = (right_indices - left_indices).sum()
-    return (wins + 0.5 * ties) / (pos.shape[0] * neg.shape[0])
+    wins = (neg_weights_cum[left_indices] * pos_weights).sum()
+    ties = ((neg_weights_cum[right_indices] - neg_weights_cum[left_indices]) * pos_weights).sum()
+    
+    return (wins + 0.5 * ties) / (pos_weights.sum() * neg_weights_cum[-1])
 
 
 def log_loss(labels, preds):
