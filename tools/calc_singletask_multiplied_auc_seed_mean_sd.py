@@ -25,7 +25,7 @@ def run():
         aucs.append(auc(df['conversion'], ctcvr_pred))
     print(f"seeds({len(TRAINING_RANDOM_SEEDS)}): {TRAINING_RANDOM_SEEDS}")
     print(f"AUC mean: {np.mean(aucs):.6f}")
-    print(f"AUC SD: {np.std(aucs):.6f}")
+    print(f"AUC SD: {np.std(aucs, ddof=1):.6f}")
 
 
 if __name__ == '__main__':
