@@ -60,7 +60,7 @@ def run(task, base_model_name, target_model_names, n_repeat):
             target_auc = auc(label_df[target_col], label_df[model_name], label_df['weight'])
             eval_stats[model_name].append(target_auc - base_auc)
 
-    print(f"\naverge search_id shrinkage: {np.mean(search_id_shrinkages):.6f}\n")
+    print(f"\naverage fraction of search_ids left out: {np.mean(search_id_shrinkages):.6f}\n")
     for model_name in target_model_names:
         print(f"{model_name} - {base_model_name}")
         print(f"  -  2.5th: {np.quantile(eval_stats[model_name], 0.025):.6f}")
