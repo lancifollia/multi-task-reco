@@ -72,7 +72,7 @@ if __name__ == '__main__':
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument('--task', choices=['CTR', 'CVR', 'CVCTR'])
+    parser.add_argument('--task', choices=['CTR', 'CVR', 'CTCVR'])
     parser.add_argument('--base_model_name')
     parser.add_argument('--target_model_names')
     parser.add_argument('--n_repeat', type=int, default=1000)
