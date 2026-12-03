@@ -8,17 +8,17 @@ from metric import auc
 TRAINING_RANDOM_SEEDS = [42, 43, 44, 45, 46]
 
 
-def load_averaged_pred(model_name, task, ref_search_id_list):
-    preds = []
+def load_preds(model_name, task, ref_search_id_list):
+    preds = {}
     for seed in TRAINING_RANDOM_SEEDS:
         with open(f'results/{model_name}/seed_{seed}/search_id_list_test.npy', 'rb') as fin:
             search_id_list = np.load(fin)
             assert all(search_id_list == ref_search_id_list)
         with open(f'results/{model_name}/seed_{seed}/best_test_{task}_pred.npy', 'rb') as fin:
-            preds.append(np.load(fin))
-    preds = np.stack(preds)
-    print(f"load model(average {len(TRAINING_RANDOM_SEEDS)} seed predictions): {model_name} (average prediction score SD: {preds.std(axis=0).mean():.6f})")
-    return preds.mean(axis=0)
+            preds[seed] = np.load(fin)
+    sd = np.stack(list(preds.values())).std(axis=0).mean()
+    print(f"load model(average {len(TRAINING_RANDOM_SEEDS)} seed predictions): {model_name} (average prediction score SD: {sd:.6f})")
+    return preds
 
 
 def run(task, base_model_name, target_model_names, n_repeat):
@@ -34,9 +34,11 @@ def run(task, base_model_name, target_model_names, n_repeat):
     unique_search_ids = df['search_id'].unique()
     print(f"Number of unique search IDs: {len(unique_search_ids):,}")
 
-    df.insert(len(df.columns), base_model_name, load_averaged_pred(base_model_name, task, df['search_id']))
+    for seed, pred in load_preds(base_model_name, task, df['search_id']).items():
+        df.insert(len(df.columns), base_model_name + str(seed), pred)
     for model_name in target_model_names:
-        df.insert(len(df.columns), model_name, load_averaged_pred(model_name, task, df['search_id']))
+        for seed, pred in load_preds(model_name, task, df['search_id']).items():
+            df.insert(len(df.columns), model_name + str(seed), pred)
     print(f"{'=' * 10}")
 
     if task == 'CVR':
@@ -55,9 +57,15 @@ def run(task, base_model_name, target_model_names, n_repeat):
             'weight': counted_sampled_search_ids.counts})
         label_df = pd.merge(df, sampled_search_ids_df, on='search_id', how='inner')
         search_id_shrinkages.append(1 - len(label_df['search_id'].unique()) / len(df['search_id'].unique()))
-        base_auc = auc(label_df[target_col], label_df[base_model_name], label_df['weight'])
+        base_aucs = []
+        for seed in TRAINING_RANDOM_SEEDS:
+            base_aucs.append(auc(label_df[target_col], label_df[base_model_name+str(seed)], label_df['weight']))
+        base_auc = np.mean(base_aucs)
         for model_name in target_model_names:
-            target_auc = auc(label_df[target_col], label_df[model_name], label_df['weight'])
+            target_aucs = []
+            for seed in TRAINING_RANDOM_SEEDS:
+                target_aucs.append(auc(label_df[target_col], label_df[model_name+str(seed)], label_df['weight']))
+            target_auc = np.mean(target_aucs)
             eval_stats[model_name].append(target_auc - base_auc)
 
     print(f"\naverage fraction of search_ids left out: {np.mean(search_id_shrinkages):.6f}\n")
