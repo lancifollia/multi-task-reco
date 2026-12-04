@@ -2,6 +2,7 @@
 
 Draft, agent-assisted (charts are agent-assisted per the project brief).
 """
+from pickle import MARK
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.ticker import FuncFormatter
@@ -11,7 +12,8 @@ from metric import calibration_bins
 # Reference palette (light mode). Only the first three categorical slots are
 # distinguishable for all pairs in a scatter-like chart, so the plot is capped
 # at three models; compare more models in separate figures.
-SERIES_COLORS = ['#2a78d6', '#eb6834', '#1baf7a']   # blue, orange, aqua
+SERIES_COLORS = ['#2a78d6', '#eb6834', '#1baf7a', '#b0479a']   # blue, orange, aqua, plum
+MARKERS = ['o', 's', '^', 'D']
 SURFACE = '#fcfcfb'
 TEXT_PRIMARY = '#0b0b0b'
 TEXT_SECONDARY = '#52514e'
@@ -98,7 +100,7 @@ def plot_reliability_diagram(curves, n_bins=10, scale='log', title=None,
     ax.plot([lo, hi], [lo, hi], color=TEXT_SECONDARY, linewidth=1, zorder=1,
             label='Perfect calibration')
 
-    for color, (name, s) in zip(SERIES_COLORS, stats.items()):
+    for color, marker, (name, s) in zip(SERIES_COLORS, MARKERS, stats.items()):
         pred, obs, count = s['pred'], s['obs'], s['count']
         zero = obs <= 0 if scale == 'log' else np.zeros_like(obs, dtype=bool)
         y = np.where(zero, lo, obs)
@@ -112,7 +114,7 @@ def plot_reliability_diagram(curves, n_bins=10, scale='log', title=None,
         label = f"{name}   ECE {s['ece']:.4f} · PCOC {s['pcoc']:.2f}"
         ax.plot(pred[~zero], y[~zero], color=color, linewidth=2,
                 solid_capstyle='round', solid_joinstyle='round',
-                marker='o', markersize=8, markerfacecolor=color,
+                marker=marker, markersize=8, markerfacecolor=color,
                 markeredgecolor=SURFACE, markeredgewidth=1.5, label=label, zorder=3)
         if zero.any():
             ax.plot(pred[zero], y[zero], linestyle='none', marker='o', markersize=8,
