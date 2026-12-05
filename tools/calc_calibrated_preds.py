@@ -6,6 +6,7 @@ import torch
 from loguru import logger
 
 from calibration import train_platt, pred_platt
+from metric import ece, pcoc
 
 
 TRAINING_SEEDS = [42, 43, 44, 45, 46]
@@ -78,7 +79,7 @@ def calc_calibrated_preds(inputs, model, model_name, device):
 def run(task, model_name, cali_model_name, epochs, learning_rate, device):
     val_search_ids, val_labels = load_labels_and_search_ids('val')
     logger.info("validation data loaded")
-    test_search_ids, _ = load_labels_and_search_ids('test')
+    test_search_ids, test_labels = load_labels_and_search_ids('test')
     logger.info("test data loaded")
 
     task_type = TASK_TO_TASK_TYPE[task]
@@ -98,6 +99,12 @@ def run(task, model_name, cali_model_name, epochs, learning_rate, device):
                                                        cali_model_name,
                                                        device)
         assert len(test_preds) == len(cali_preds_on_test_set)
+        ece_raw = ece(test_labels[task_type], test_preds)
+        pcoc_raw = pcoc(test_labels[task_type], test_preds)
+        ece_cali = ece(test_labels[task_type], cali_preds_on_test_set)
+        pcoc_cali = pcoc(test_labels[task_type], cali_preds_on_test_set)
+        logger.info(f"ECE: {ece_raw:.6f} -> {ece_cali:.6f} (after calibrated)")
+        logger.info(f"PCOC: {pcoc_raw:.6f} -> {pcoc_cali:.6f} (after calibrated)")
         cali_preds_fpath = model_dir + f"calibrated_test_{task}_pred.npy"
         dump_np_array(cali_preds_on_test_set,
                       cali_preds_fpath,
@@ -112,7 +119,7 @@ if __name__ == '__main__':
     parser.add_argument('--task', choices=['CTR', 'CVR', 'CVR-clicked', 'CTCVR'])
     parser.add_argument('--model_name')
     parser.add_argument('--cali_model_name', choices=['platt'])
-    parser.add_argument('--epochs', type=int, default=5000)
+    parser.add_argument('--epochs', type=int, default=50000)
     parser.add_argument('--learning_rate', type=float, default=0.001)
     parser.add_argument('--device', default='cuda:0')
 

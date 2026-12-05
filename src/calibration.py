@@ -15,10 +15,12 @@ class Platt(nn.Module):
         return torch.sigmoid(out)
 
 
-def train_platt(labels, preds, epochs=5000, learning_rate=0.001, device='cuda:0'):
+def train_platt(labels, preds, epochs=50000, learning_rate=0.001, device='cuda:0'):
     model = Platt().to(device)
     criterion = nn.BCELoss().to(device)
-    optimizer = torch.optim.SGD(model.parameters(), lr = learning_rate)
+    optimizer = torch.optim.Adam(model.parameters(),
+                                 lr = learning_rate,
+                                 weight_decay=1e-6)
 
     preds = torch.tensor(preds, dtype=torch.float64).unsqueeze(-1).to(device)
     labels = torch.tensor(labels, dtype=torch.float64).unsqueeze(-1).to(device)
