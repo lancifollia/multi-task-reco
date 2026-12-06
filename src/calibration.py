@@ -17,7 +17,7 @@ class Platt(nn.Module):
 
 def train_platt(labels, preds, device='cuda:0'):
     model = Platt().to(device)
-    criterion = nn.BCELoss().to(device)
+    criterion = nn.BCELoss(reduction='sum').to(device)
     optimizer = torch.optim.LBFGS(model.parameters(),
                                   lr=1.0,
                                   max_iter=100,
