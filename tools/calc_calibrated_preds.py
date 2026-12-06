@@ -60,9 +60,9 @@ def dump_np_array(array, fpath, dtype):
         np.save(fout, np.array(array).astype(dtype))
 
 
-def train_calibration_model(labels, preds, model_name, epochs, learning_rate, device):
+def train_calibration_model(labels, preds, model_name, device):
     if model_name == 'platt':
-        model = train_platt(labels, preds, epochs, learning_rate, device)
+        model = train_platt(labels, preds, device)
         return model
     else:
         raise ValueError(f"Invalid calibration model name: {model_name}")
@@ -76,7 +76,7 @@ def calc_calibrated_preds(inputs, model, model_name, device):
         raise ValueError(f"Invalid calibration model name: {model_name}")
 
 
-def run(task, model_name, cali_model_name, epochs, learning_rate, device):
+def run(task, model_name, cali_model_name, device):
     val_search_ids, val_labels = load_labels_and_search_ids('val')
     logger.info("validation data loaded")
     test_search_ids, test_labels = load_labels_and_search_ids('test')
@@ -90,8 +90,6 @@ def run(task, model_name, cali_model_name, epochs, learning_rate, device):
         cali_model = train_calibration_model(val_labels[task_type],
                                              val_preds,
                                              cali_model_name,
-                                             epochs,
-                                             learning_rate,
                                              device)
         test_preds = load_preds(model_dir, task, 'test', test_search_ids)
         cali_preds_on_test_set = calc_calibrated_preds(test_preds,
@@ -103,8 +101,8 @@ def run(task, model_name, cali_model_name, epochs, learning_rate, device):
         pcoc_raw = pcoc(test_labels[task_type], test_preds)
         ece_cali = ece(test_labels[task_type], cali_preds_on_test_set)
         pcoc_cali = pcoc(test_labels[task_type], cali_preds_on_test_set)
-        logger.info(f"ECE: {ece_raw:.6f} -> {ece_cali:.6f} (after calibrated)")
-        logger.info(f"PCOC: {pcoc_raw:.6f} -> {pcoc_cali:.6f} (after calibrated)")
+        logger.info(f"ECE: {ece_raw:.6f} -> {ece_cali:.6f} (after calibration)")
+        logger.info(f"PCOC: {pcoc_raw:.6f} -> {pcoc_cali:.6f} (after calibration)")
         cali_preds_fpath = model_dir + f"calibrated_test_{task}_pred.npy"
         dump_np_array(cali_preds_on_test_set,
                       cali_preds_fpath,
@@ -119,14 +117,10 @@ if __name__ == '__main__':
     parser.add_argument('--task', choices=['CTR', 'CVR', 'CVR-clicked', 'CTCVR'])
     parser.add_argument('--model_name')
     parser.add_argument('--cali_model_name', choices=['platt'])
-    parser.add_argument('--epochs', type=int, default=50)
-    parser.add_argument('--learning_rate', type=float, default=0.001)
     parser.add_argument('--device', default='cuda:0')
 
     args = parser.parse_args()
     run(args.task,
         args.model_name,
         args.cali_model_name,
-        args.epochs,
-        args.learning_rate,
         args.device)
