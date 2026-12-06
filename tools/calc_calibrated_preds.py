@@ -119,7 +119,7 @@ if __name__ == '__main__':
     parser.add_argument('--task', choices=['CTR', 'CVR', 'CVR-clicked', 'CTCVR'])
     parser.add_argument('--model_name')
     parser.add_argument('--cali_model_name', choices=['platt'])
-    parser.add_argument('--epochs', type=int, default=50000)
+    parser.add_argument('--epochs', type=int, default=50)
     parser.add_argument('--learning_rate', type=float, default=0.001)
     parser.add_argument('--device', default='cuda:0')
 
