@@ -1,6 +1,5 @@
 import torch
 from torch import nn
-from loguru import logger
 
 
 class Platt(nn.Module):
@@ -34,7 +33,6 @@ def train_platt(labels, preds, device='cuda:0'):
         loss = criterion(cali_preds, labels)
         optimizer.zero_grad()
         loss.backward()
-        # logger.info(f"loss: {loss:.18f}")
         return loss
     optimizer.step(closure)
 

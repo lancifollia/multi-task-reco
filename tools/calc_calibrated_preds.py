@@ -1,3 +1,4 @@
+import json
 import random
 
 import numpy as np
@@ -60,6 +61,17 @@ def dump_np_array(array, fpath, dtype):
         np.save(fout, np.array(array).astype(dtype))
 
 
+def dump_trained_params(model_dir, task, model_name, model):
+    if model_name == 'platt':
+        with open(model_dir + f'cali_model_param_{task}_{model_name}.json', 'w') as fout:
+            param = {'alpha': float(model.alpha.detach().cpu()),
+                     'beta': float(model.beta.detach().cpu())}
+            json.dump(param, fout)
+        return model
+    else:
+        raise ValueError(f"Invalid calibration model name: {model_name}")
+
+
 def train_calibration_model(labels, preds, model_name, device):
     if model_name == 'platt':
         model = train_platt(labels, preds, device)
@@ -96,6 +108,7 @@ def run(task, model_name, cali_model_name, device):
                                                        cali_model,
                                                        cali_model_name,
                                                        device)
+        dump_trained_params(model_dir, task, cali_model_name, cali_model)
         assert len(test_preds) == len(cali_preds_on_test_set)
         ece_raw = ece(test_labels[task_type], test_preds)
         pcoc_raw = pcoc(test_labels[task_type], test_preds)
