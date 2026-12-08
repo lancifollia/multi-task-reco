@@ -2,6 +2,13 @@
 
 This repository compares the performance and calibration of multi-task recommendation models for CTR, CVR, and CTCVR tasks.
 
+## Key findings
+
+- **ESMM beats a single-task CVR model** on clicked impressions by +0.016 AUC (z ≈ 6.1).
+- **On CTR and CTCVR, SharedBottom, MMoE, PLE, and single-task models are not statistically distinguishable**: the differences between them are no bigger than the differences from retraining the same model with another seed.
+- **Training noise dominates**: for CTR, the seed-to-seed standard error is 15-24x the test set bootstrap standard error. 
+- **The test period has a about 1.5x higher CTR than training period**. So every model under-predicts (PCOC ≈ 0.7). Platt scaling on validation set can't fix this shift, but it cuts the seed-to-seed PCOC standard deviation by up to 9x.
+
 ## Dataset
 
 AliExpress-US dataset[1] is used. This dataset includes impression, click and conversion evnets from users' search result pages.
@@ -36,12 +43,12 @@ Five models are tested:
 - MMoE [4]
 - PLE [5]
 
-## Evaluation and analysis
+### Training setup
+The model architecture sizes are matched to MTReclib: 128-dim embeddings, bottom MLP 512-256, towers 128-64, 8 experts for MMoE, 4 shared and 4 task-specific experts for PLE.
 
-- AUC comparisons between CTR, CVR, and CTCVR tasks with 5-random-seed runs.
-- Calibration analysis
-    - Before calibration ([notebook](notebooks/04_calibration_analysis.ipynb))
-    - After Platt scaling ([notebook](notebooks/05_platt_scaling.ipynb))
+Adam with lr 1e-3, batch 2048, 50 epochs.
+
+Epoch selection by the best validation log loss, which differs from MTReclib's selection rule (pick best test AUC with patience 2).
 
 ## Results
 
@@ -57,43 +64,56 @@ For CVR task evaluation, only clicked impressions are used (every conversion is 
 
 | Model | Task | Mean (5-seed runs) | SD (5-seed runs) |
 | --- | --- | --- | --- |
-| SingleTaskMLP | CTR | 0.704624 | 0.00258 |
-| SingleTaskMLP | CTCVR | 0.864522 | 0.00129 |
-| SingleTaskMLP | CVR | 0.809237 | 0.002701 |
-| SingleTaskMLP | CTRxCVR | 0.856863 | 0.004383 |
-| SharedBottom | CTR | 0.702562 | 0.001581 |
-| SharedBottom | CTCVR | 0.863085 | 0.006984 |
-| MMoE | CTR | 0.704553 | 0.001961 |
-| MMoE | CTCVR | 0.868122 | 0.008105 |
-| PLE | CTR | 0.704885 | 0.003430 |
-| PLE | CTCVR | 0.869193 | 0.006994 |
-| ESMM | CTR | 0.704788 | 0.002318 |
-| ESMM | CVR | 0.825045 | 0.001202 |
-| ESMM | CTRxCVR | 0.864173 | 0.005407 |
+| SingleTaskMLP | CTR | 0.7046 | 0.0026 |
+| SingleTaskMLP | CTCVR | 0.8645 | 0.0013 |
+| SingleTaskMLP | CVR | 0.8092 | 0.0027 |
+| SingleTaskMLP | CTRxCVR | 0.8569 | 0.0044 |
+| SharedBottom | CTR | 0.7026 | 0.0016 |
+| SharedBottom | CTCVR | 0.8631 | 0.0070 |
+| MMoE | CTR | 0.7046 | 0.0020 |
+| MMoE | CTCVR | 0.8681 | 0.0081 |
+| PLE | CTR | 0.7049 | 0.0034 |
+| PLE | CTCVR | 0.8692 | 0.0070 |
+| ESMM | CTR | 0.7048 | 0.0023 |
+| ESMM | CVR | 0.8250 | 0.0012 |
+| ESMM | CTRxCVR | 0.8642 | 0.0054 |
 
-- When I compare model performance by mean+SD, there is no performance difference between models in CTR and CTCVR tasks.
 - In CVR task, ESMM significantly beats SingleTaskMLP.
-- Reproduction of MTReclib's result:
-    - CTR and CTCVR results of SingleTaskMLP, SharedBottom, MMoE, PLE can be compared with MTReclib's results.
-    - 7 or 8 results are close to MTReclib's numbers. PLE CTR (0.7049 vs. 0.7138) is a gap.
-    - CVR and ESMM are excluded from this comparison because MTReclib's results table doesn't include them.
+- The SingleTaskMLP "CTRxCVR" is the product of the separately trained CTR and CVR models.
 
-| Comparison | difference | boot 97.5th | boot 2.5th | z | verdict |
+| Comparison | difference | bootstrap 2.5th | bootstrap 97.5th | z | verdict |
 | --- | --- | --- | --- | --- | --- |
-| CTR: MMoE − SingleTaskMLP | -0.000071 | 0.000121 | -0.000253 | -0.05 | no difference |
-| CTR: PLE − SingleTaskMLP | 0.000261 | 0.000424 | 0.000113 | 0.14 | no difference |
-| CTCVR: MMoE − SingleTaskMLP | 0.0036 | 0.006269 | 0.001221 | 0.93 | not significant |
-| CTCVR: PLE − SingleTaskMLP | 0.004671 | 0.007564 | 0.002138 | 1.35 | not significant |
-| CTR: MMoE − SharedBottom | 0.001991 | 0.002142 | 0.001844 | 1.76 | not significant |
-| CTR: PLE − SharedBottom | 0.002323 | 0.002496 | 0.002162 | 1.37 | not significant |
-| CTCVR: MMoE − SharedBottom | 0.005037 | 0.00749 | 0.002815 | 1.02 | not significant |
-| CTCVR: PLE − SharedBottom | 0.006108 | 0.007998 | 0.004158 | 1.35 | not significant |
-| **CVR: ESMM − SingleTaskMLP** | 0.015808 | 0.020382 | 0.011642 | **6.10** | **significant** |
-| **CTR x CVR: ESMM − SingleTaskMLP** | 0.00731 | 0.009651 | 0.005025 | **2.20** | **borderline** |
+| CTR: MMoE − SingleTaskMLP | -0.000071 | -0.000253 | 0.000121 | -0.05 | not significant |
+| CTR: PLE − SingleTaskMLP | 0.000261 | 0.000113 | 0.000424 | 0.14 | not significant |
+| CTCVR: MMoE − SingleTaskMLP | 0.0036 | 0.001221 | 0.006269 | 0.93 | not significant |
+| CTCVR: PLE − SingleTaskMLP | 0.004671 | 0.002138 | 0.007564 | 1.35 | not significant |
+| CTR: MMoE − SharedBottom | 0.001991 | 0.001844 | 0.002142 | 1.76 | not significant |
+| CTR: PLE − SharedBottom | 0.002323 | 0.002162 | 0.002496 | 1.37 | not significant |
+| CTCVR: MMoE − SharedBottom | 0.005037 | 0.002815 | 0.007490 | 1.02 | not significant |
+| CTCVR: PLE − SharedBottom | 0.006108 | 0.004158 | 0.007998 | 1.35 | not significant |
+| **CVR: ESMM − SingleTaskMLP** | 0.015808 | 0.011642 | 0.020382 | **6.10** | **significant** |
+| **CTR x CVR: ESMM − SingleTaskMLP** | 0.00731 | 0.005025 | 0.009651 | **2.20** | **borderline** |
 
-- ESMM's CTCVR is 0.00731 higher than multiplying the separately trained CTR and CVR models (z ≈ 2.2). With only 5 seeds per model, the 95% confidence level threshold is about 2.3 (t-distribution, ~8 degrees of freedom), so this is inconclusive. By contrast, ESMM's CVR AUC on clicked impressions is clearly higher than the SingleTaskMLP (z ≈ 6.1).
+- The bootstrap resamples test search_ids, so its interval reflects only test-set noise. Each model also trained with 5 seeds, whose variance is much larger. The 95% confidence level threshold is about 2.3 (t-distribution, ~8 degrees of freedom). The verdict uses this threshold.
+- ESMM's CTCVR is 0.00731 higher than multiplying the separately trained CTR and CVR models (z ≈ 2.2 < 2.3). So this is inconclusive. By contrast, ESMM's CVR AUC on clicked impressions is clearly higher than the SingleTaskMLP (z ≈ 6.1 > 2.3).
 - Other comparisons show there are no differences.
 - More details: [bootstrap results](etc/bootstrap_result.md).
+
+### Reproduction of MTReclib's result (for AliExpree US dataset)
+
+_`*` means MTReclib. `^` means this repo (with 5-seed runs)._
+
+| Model | AUC (CTR)* | Logloss (CTR)* | AUC (CTCVR)* | Logloss (CTCVR)* | AUC (CTR)^ | Logloss (CTR)^ | AUC (CTCVR)^ | Logloss (CTCVR)^ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| SingleTaskMLP | 0.7061 | 0.1004 | 0.8637 | 0.00381 |  0.7046 ± 0.0026 | 0.1003 ± 0.0003 | 0.8645 ± 0.0013 | 0.00379 ± 0.00002 |
+| Shared-Bottom | 0.7029 | 0.1008 | 0.8698 | 0.00381 |  0.7026 ± 0.0016 | 0.1007 ± 0.0004 | 0.8631 ± 0.0070 | 0.00380 ± 0.00004 |
+| MMoE | 0.7043 | 0.1006 | 0.8758 | 0.00377 | 0.7046 ± 0.0020 | 0.1004 ± 0.0004 | 0.8681 ± 0.0081 | 0.00381 ± 0.00005 |
+| PLE | 0.7138 | 0.0992 | 0.8675 | 0.00403 | 0.7049 ± 0.0034 | 0.1004 ± 0.0004 | 0.8692 ± 0.0070 | 0.00380 ± 0.00004 |
+
+- CTR and CTCVR results of SingleTaskMLP, SharedBottom, MMoE, PLE can be compared with MTReclib's results.
+- 7 of 8 AUC values are close to MTReclib's numbers. PLE CTR (0.7049 vs. 0.7138) is a gap.
+- MTReclib pick best epoch by best AUC on test set with patience 2, while I made a validation set from training data and pick the best epoch using the validation set.
+- CVR and ESMM are excluded from this comparison because MTReclib's results table doesn't include them.
 
 ### Calibration
 
@@ -101,7 +121,7 @@ There are two calibration analysis notebooks:
 - [Before calibration](notebooks/04_calibration_analysis.ipynb)
 - [After Platt scaling](notebooks/05_platt_scaling.ipynb)
 
-Because of the test-period CTR shift (more details in the first notebook), CTR and CTCVR raw predictions of all models under-predict, with PCOC of about 0.62 to 0.71.
+Because of the test-period CTR shift (more details in the first notebook), CTR and CTCVR raw predictions of all models under-predict. Test PCOC is 0.70 to 0.72 for CTR, and 0.62-0.71 for CTCVR.
 
 Calibrating on the validation set can't fix this, because it comes from the training period.
 
@@ -115,7 +135,8 @@ git clone https://github.com/lancifollia/multi-task-reco.git
 cd multi-task-reco
 uv sync
 
-# set the AliExpress-US dataset to ./data directory.
+# you can get the data from https://github.com/easezyc/Multitask-Recommendation-Library#datasets
+# set the preprocessed data to data/AliExpress_US/train.csv, test.csv
 
 # 5-seed runs (train models for 5 random seeds)
 sh scripts/run_all.sh
