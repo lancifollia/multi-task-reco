@@ -20,4 +20,4 @@ Columns
 - SE_boot `= (97.5th - 2.5th) / 3.92`: Standard error for bootstrap. 3.92 comes from 95% interval of normal distribution.
 - SE_seed `= sqrt((SD_A^2 + SD_B^2)/5)`: Standard error for 5-seed runs. Using each model's per-seed SD(standard deviation) with ddof=1
 - SE_total `= sqrt(SE_boot^2 + SE_seed^2)`
-- z `= dfference / SE_total`
+- z `= difference / SE_total`

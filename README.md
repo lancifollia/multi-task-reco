@@ -1,16 +1,16 @@
-# multi-task-reco
+# Multi-task reco
 
-This repository includes performance and calibration anlysis of Multi-task recommendation models for CTR, CVR, and CTCVR tasks.
+This repository compares the performance and calibration of multi-task recommendation models for CTR, CVR, and CTCVR tasks.
 
-# Dataset
+## Dataset
 
-AliExpress-US dataset[1] is used. This dataset includes impression, click and conversion evnets of user's search result page.
+AliExpress-US dataset[1] is used. This dataset includes impression, click and conversion evnets from users' search result pages.
 
-Events that have same search_id value mean those events come from same search result. But this aspect only hold in train or test data internally. Which means, the same search_id in train and test data are not guarantee that those events come from same search result.
+Events with the same search_id come from the same search result page. This holds only within the training data or within the test data: the same search_id in both files doesn't mean the same search.
 
-This repository used a preprocessed data from [MTReclib](https://github.com/easezyc/Multitask-Recommendation-Library)[2].
+This repository uses the preprocessed data from [MTReclib](https://github.com/easezyc/Multitask-Recommendation-Library)[2].
 
-## Data statistics
+### Data statistics
 
 | - | Training data (raw) | Training data (after split) | Validation set | Test set |
 | --- | --- | --- | --- | --- |
@@ -22,38 +22,38 @@ This repository used a preprocessed data from [MTReclib](https://github.com/ease
 | CVR | 0.02409 | 0.02414 | 0.02358 | 0.02409 |
 | CTCVR | 0.00035 | 0.00035 | 0.00035 | 0.00052 | 
 
-- Since AliExpress dataset doesn't have validation set, I made them by split 10% of training data. To make the validation set, I splitted the data by search_id, not by row. So, there are no search_id intersection between training data and validation set.
+- Since the AliExpress dataset has no validation set, I split off 10% of the training data by search_id (not by row), so no search_id apeears in both sets.
     - The search_id list of the validation set is: [link](data/splits/us_validation_search_ids.txt).
-- There are **test-period CTR shift**. The averaged CTR of training-data is about 1.45%, while test-set's is about 2.15%. There is no difference in CVR.
+- There is a **test-period CTR shift**. The averaged CTR of training-data is about 1.45%, while test-set's is about 2.15%. There is no difference in CVR.
 - For more details about dataset, see [EDA notebook](notebooks/00_data_exploration.ipynb).
 
-# Models
+## Models
 
-5 models are tests:
+Five models are tested:
 - SingleTaskMLP
 - SharedBottom
 - ESMM [3]
 - MMoE [4]
 - PLE [5]
 
-# Evaluation and analysis
+## Evaluation and analysis
 
 - AUC comparisons between CTR, CVR, and CTCVR tasks with 5-random-seed runs.
 - Calibration analysis
     - Before calibration ([notebook](notebooks/04_calibration_analysis.ipynb))
     - After Platt scaling ([notebook](notebooks/05_platt_scaling.ipynb))
 
-# Results
+## Results
 
 This repository used AliExpress-US dataset only.
 
-The AUC scores are picked from the best epoch for each run. The best epoch is selected by the lowest validation logloss for single task model, and lowest averaged validation logloss for multi-tasks. For multi-task model, I'm not sure that this selecting method is the best approach. Because the validation loss of CTR task is much larger than CTCVR task, so the contribution of CTCVR task for selecting the best epoch is smaller than I expected. I think this point needs to be developed.
+The AUC scores are picked from the best epoch for each run. The best epoch is selected by the lowest validation logloss for single task model, and lowest averaged validation logloss for multi-tasks. For multi-task model, This selection rule may not be ideal: the CTR validation loss is much larger than the CTCVR loss, so CTCVR has little influence on which epoch is chosen.
 
 The bootstrapping runs 1,000 iterations and checks AUC differences on 95% confidence level.
 
-For CVR task evaluation, only clicked events used. (All conversioned events are also clicked.)
+For CVR task evaluation, only clicked impressions are used (every conversion is also a click)
 
-## AUC
+### AUC
 
 | Model | Task | Mean (5-seed runs) | SD (5-seed runs) |
 | --- | --- | --- | --- |
@@ -74,9 +74,9 @@ For CVR task evaluation, only clicked events used. (All conversioned events are 
 - When I compare model performance by mean+SD, there is no performance difference between models in CTR and CTCVR tasks.
 - In CVR task, ESMM significantly beats SingleTaskMLP.
 - Reproduction of MTReclib's result:
-    - CTR and CTCVR results of SingleTaskMLP, ShareBottom, MMoE, PLE can be compared with MTReclib's results.
-    - 7 or 8 results are close to MTReclib's nubmers. PLE CTR (0.7049 vs. 0.7138) is a gap.
-    - CVR task and ESMM model are excluded to compare, because they are not experimented on the repo.
+    - CTR and CTCVR results of SingleTaskMLP, SharedBottom, MMoE, PLE can be compared with MTReclib's results.
+    - 7 or 8 results are close to MTReclib's numbers. PLE CTR (0.7049 vs. 0.7138) is a gap.
+    - CVR and ESMM are excluded from this comparison because MTReclib's results table doesn't include them.
 
 | Comparison | difference | boot 97.5th | boot 2.5th | z | verdict |
 | --- | --- | --- | --- | --- | --- |
@@ -93,31 +93,31 @@ For CVR task evaluation, only clicked events used. (All conversioned events are 
 
 - ESMM's CTCVR is 0.00731 higher than multiplying the separately trained CTR and CVR models (z ≈ 2.2). With only 5 seeds per model, the 95% confidence level threshold is about 2.3 (t-distribution, ~8 degrees of freedom), so this is inconclusive. By contrast, ESMM's CVR AUC on clicked impressions is clearly higher than the SingleTaskMLP (z ≈ 6.1).
 - Other comparisons show there are no differences.
-- You can see more details in [here](etc/bootstrap_result.md).
+- More details: [bootstrap results](etc/bootstrap_result.md).
 
-## Calibration
+### Calibration
 
 There are two calibration analysis notebooks:
-- Before calibration: [notebook](notebooks/04_calibration_analysis.ipynb)
-- After Platt scaling: [notebook](notebooks/05_platt_scaling.ipynb)
+- [Before calibration](notebooks/04_calibration_analysis.ipynb)
+- [After Platt scaling](notebooks/05_platt_scaling.ipynb)
 
-Since there are test-period shift in CTR (more details in the first notebook), CTR and CTCVR raw predictions of all models under-predict, with PCOC of about 0.62 to 0.71.
+Because of the test-period CTR shift (more details in the first notebook), CTR and CTCVR raw predictions of all models under-predict, with PCOC of about 0.62 to 0.71.
 
-This issue can't be fixed by calbrating on validation set, because the validation set comes from training data.
+Calibrating on the validation set can't fix this, because it comes from the training period.
 
-Platt scaling reduces seed-to-seed SD of PCOC by up to 9x. (more detials in the second notebook)
+Platt scaling reduces seed-to-seed SD of PCOC by up to 9x. (more details in the second notebook)
 
-# Reproduce the results
+## Reproduce the results
 
 ```sh
 # set-up
-clone https://github.com/lancifollia/multi-task-reco.git
+git clone https://github.com/lancifollia/multi-task-reco.git
 cd multi-task-reco
 uv sync
 
 # set the AliExpress-US dataset to ./data directory.
 
-# 5-seed runs (train models for 5 randomm seeds)
+# 5-seed runs (train models for 5 random seeds)
 sh scripts/run_all.sh
 
 # average and SD of scores
@@ -130,7 +130,7 @@ sh scripts/run_bootstrap.sh
 sh scripts/run_make_calibrations.sh
 ```
 
-# References
+## References
 
 [1] Improving multi-scenario learning to rank in e-commerce by exploiting task relationships in the label space, Pengcheng Li, et al., 2020.
 
