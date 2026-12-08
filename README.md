@@ -8,12 +8,12 @@ AliExpress-US dataset[1] is used. This dataset includes impression, click and co
 
 Events that have same search_id value mean those events come from same search result. But this aspect only hold in train or test data internally. Which means, the same search_id in train and test data are not guarantee that those events come from same search result.
 
-This repository used a preprocessed data from [MTReclib](tools/result_summarizer.py)[2].
+This repository used a preprocessed data from [MTReclib](https://github.com/easezyc/Multitask-Recommendation-Library)[2].
 
 ## Data statistics
 
 | - | Training data (raw) | Training data (after split) | Validation set | Test set |
-| --- | --- | --- | --- |
+| --- | --- | --- | --- | --- |
 | # rows | 19,932,049 | 17,938,048 | 1,994,001 | 7,460,564 |
 | # searchIDs | 1,331,232 | 1,198,017 | 133,215 | 497,153 |
 | # clicks | 289,063 | 259,890 | 29,173 | 160,545 |
@@ -23,9 +23,9 @@ This repository used a preprocessed data from [MTReclib](tools/result_summarizer
 | CTCVR | 0.00035 | 0.00035 | 0.00035 | 0.00052 | 
 
 - Since AliExpress dataset doesn't have validation set, I made them by split 10% of training data. To make the validation set, I splitted the data by search_id, not by row. So, there are no search_id intersection between training data and validation set.
-    - The search_id list of the validation set is: [link](https://github.com/lancifollia/multi-task-reco/blob/main/data/splits/us_validation_search_ids.txt).
+    - The search_id list of the validation set is: [link](data/splits/us_validation_search_ids.txt).
 - There are **test-period CTR shift**. The averaged CTR of training-data is about 1.45%, while test-set's is about 2.15%. There is no difference in CVR.
-- For more details about dataset, see [EDA notebook](https://github.com/lancifollia/multi-task-reco/blob/main/notebooks/00_data_exploration.ipynb).
+- For more details about dataset, see [EDA notebook](notebooks/00_data_exploration.ipynb).
 
 # Models
 
@@ -40,8 +40,8 @@ This repository used a preprocessed data from [MTReclib](tools/result_summarizer
 
 - AUC comparisons between CTR, CVR, and CTCVR tasks with 5-random-seed runs.
 - Calibration analysis
-    - Before calibration ([notebook](https://github.com/lancifollia/multi-task-reco/blob/main/notebooks/04_calibration_analysis.ipynb))
-    - After Platt scaling ([notebook](https://github.com/lancifollia/multi-task-reco/blob/main/notebooks/05_platt_scaling.ipynb))
+    - Before calibration ([notebook](notebooks/04_calibration_analysis.ipynb))
+    - After Platt scaling ([notebook](notebooks/05_platt_scaling.ipynb))
 
 # Results
 
@@ -93,13 +93,13 @@ For CVR task evaluation, only clicked events used. (All conversioned events are 
 
 - ESMM's CTCVR is 0.00731 higher than multiplying the separately trained CTR and CVR models (z ≈ 2.2). With only 5 seeds per model, the 95% confidence level threshold is about 2.3 (t-distribution, ~8 degrees of freedom), so this is inconclusive. By contrast, ESMM's CVR AUC on clicked impressions is clearly higher than the SingleTaskMLP (z ≈ 6.1).
 - Other comparisons show there are no differences.
-- You can see more details in [here](https://github.com/lancifollia/multi-task-reco/blob/main/etc/bootstrap_result.md).
+- You can see more details in [here](etc/bootstrap_result.md).
 
 ## Calibration
 
 There are two calibration analysis notebooks:
-- Before calibration: [notebook](https://github.com/lancifollia/multi-task-reco/blob/main/notebooks/04_calibration_analysis.ipynb)
-- After Platt scaling: [notebook](https://github.com/lancifollia/multi-task-reco/blob/main/notebooks/05_platt_scaling.ipynb)
+- Before calibration: [notebook](notebooks/04_calibration_analysis.ipynb)
+- After Platt scaling: [notebook](notebooks/05_platt_scaling.ipynb)
 
 Since there are test-period shift in CTR (more details in the first notebook), CTR and CTCVR raw predictions of all models under-predict, with PCOC of about 0.62 to 0.71.
 
@@ -140,5 +140,4 @@ sh scripts/run_make_calibrations.sh
 
 [4] Modeling Task Relationships in Multi-task Learning with Multi-gate Mixture-of-Experts, Jiaqi Ma et al. 2018.
 
-[5] Progressive Layered Extraction (PLE): A Novel Multi-Task Learning (MTL) Model for Personalized Recommendations, Hongyang Tan et al. 2020.
-
+[5] Progressive Layered Extraction (PLE): A Novel Multi-Task Learning (MTL) Model for Personalized Recommendations, Hongyan Tang et al. 2020.
