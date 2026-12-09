@@ -7,11 +7,11 @@ This repository compares the performance and calibration of multi-task recommend
 - **ESMM beats a single-task CVR model** on clicked impressions by +0.016 AUC (z ≈ 6.1).
 - **On CTR and CTCVR, SharedBottom, MMoE, PLE, and single-task models are not statistically distinguishable**: the differences between them are no bigger than the differences from retraining the same model with another seed.
 - **Training noise dominates**: for CTR, the seed-to-seed standard error is 15-24x the test set bootstrap standard error. 
-- **The test period has a about 1.5x higher CTR than training period**. So every model under-predicts (PCOC ≈ 0.7). Platt scaling on validation set can't fix this shift, but it cuts the seed-to-seed PCOC standard deviation by up to 9x.
+- **The test period has about a 1.5x higher CTR than the training period**, so every model under-predicts (PCOC ≈ 0.7). Platt scaling on the validation set can't fix this shift, but it cuts the seed-to-seed PCOC standard deviation by up to 9x.
 
 ## Dataset
 
-AliExpress-US dataset[1] is used. This dataset includes impression, click and conversion evnets from users' search result pages.
+The AliExpress-US dataset[1] is used. This dataset includes impression, click and conversion events from users' search result pages.
 
 Events with the same search_id come from the same search result page. This holds only within the training data or within the test data: the same search_id in both files doesn't mean the same search.
 
@@ -54,7 +54,7 @@ Epoch selection by the best validation log loss, which differs from MTReclib's s
 
 This repository used AliExpress-US dataset only.
 
-The AUC scores are picked from the best epoch for each run. The best epoch is selected by the lowest validation logloss for single task model, and lowest averaged validation logloss for multi-tasks. For multi-task model, This selection rule may not be ideal: the CTR validation loss is much larger than the CTCVR loss, so CTCVR has little influence on which epoch is chosen.
+The AUC scores are picked from the best epoch for each run. The best epoch is selected by the lowest validation logloss for single task model, and lowest averaged validation logloss for multi-tasks. For multi-task model, this selection rule may not be ideal: the CTR validation loss is much larger than the CTCVR loss, so CTCVR has little influence on which epoch is chosen.
 
 The bootstrapping runs 1,000 iterations and checks AUC differences on 95% confidence level.
 
@@ -78,7 +78,7 @@ For CVR task evaluation, only clicked impressions are used (every conversion is 
 | ESMM | CVR | 0.8250 | 0.0012 |
 | ESMM | CTRxCVR | 0.8642 | 0.0054 |
 
-- In CVR task, ESMM significantly beats SingleTaskMLP.
+- On the CVR task, ESMM significantly beats SingleTaskMLP.
 - The SingleTaskMLP "CTRxCVR" is the product of the separately trained CTR and CVR models.
 
 | Comparison | difference | bootstrap 2.5th | bootstrap 97.5th | z | verdict |
@@ -94,25 +94,25 @@ For CVR task evaluation, only clicked impressions are used (every conversion is 
 | **CVR: ESMM − SingleTaskMLP** | 0.015808 | 0.011642 | 0.020382 | **6.10** | **significant** |
 | **CTR x CVR: ESMM − SingleTaskMLP** | 0.00731 | 0.005025 | 0.009651 | **2.20** | **borderline** |
 
-- The bootstrap resamples test search_ids, so its interval reflects only test-set noise. Each model also trained with 5 seeds, whose variance is much larger. The 95% confidence level threshold is about 2.3 (t-distribution, ~8 degrees of freedom). The verdict uses this threshold.
+- The bootstrap resamples test search_ids, so its interval reflects only test-set noise. Each model is also trained with 5 seeds, whose variance is much larger. The 95% confidence level threshold is about 2.3 (t-distribution, ~8 degrees of freedom). The verdict uses this threshold.
 - ESMM's CTCVR is 0.00731 higher than multiplying the separately trained CTR and CVR models (z ≈ 2.2 < 2.3). So this is inconclusive. By contrast, ESMM's CVR AUC on clicked impressions is clearly higher than the SingleTaskMLP (z ≈ 6.1 > 2.3).
-- Other comparisons show there are no differences.
+- The other comparisons show there are no significant differences.
 - More details: [bootstrap results](etc/bootstrap_result.md).
 
-### Reproduction of MTReclib's result (for AliExpree US dataset)
+### Reproduction of MTReclib's result (for AliExpress-US dataset)
 
 _`*` means MTReclib. `^` means this repo (with 5-seed runs)._
 
 | Model | AUC (CTR)* | Logloss (CTR)* | AUC (CTCVR)* | Logloss (CTCVR)* | AUC (CTR)^ | Logloss (CTR)^ | AUC (CTCVR)^ | Logloss (CTCVR)^ |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SingleTaskMLP | 0.7061 | 0.1004 | 0.8637 | 0.00381 |  0.7046 ± 0.0026 | 0.1003 ± 0.0003 | 0.8645 ± 0.0013 | 0.00379 ± 0.00002 |
+| SingleTask MLP | 0.7061 | 0.1004 | 0.8637 | 0.00381 |  0.7046 ± 0.0026 | 0.1003 ± 0.0003 | 0.8645 ± 0.0013 | 0.00379 ± 0.00002 |
 | Shared-Bottom | 0.7029 | 0.1008 | 0.8698 | 0.00381 |  0.7026 ± 0.0016 | 0.1007 ± 0.0004 | 0.8631 ± 0.0070 | 0.00380 ± 0.00004 |
 | MMoE | 0.7043 | 0.1006 | 0.8758 | 0.00377 | 0.7046 ± 0.0020 | 0.1004 ± 0.0004 | 0.8681 ± 0.0081 | 0.00381 ± 0.00005 |
 | PLE | 0.7138 | 0.0992 | 0.8675 | 0.00403 | 0.7049 ± 0.0034 | 0.1004 ± 0.0004 | 0.8692 ± 0.0070 | 0.00380 ± 0.00004 |
 
 - CTR and CTCVR results of SingleTaskMLP, SharedBottom, MMoE, PLE can be compared with MTReclib's results.
 - 7 of 8 AUC values are close to MTReclib's numbers. PLE CTR (0.7049 vs. 0.7138) is a gap.
-- MTReclib pick best epoch by best AUC on test set with patience 2, while I made a validation set from training data and pick the best epoch using the validation set.
+- MTReclib picks the best epoch by best AUC on test set with patience 2, while I made a validation set from training data and pick the best epoch using the validation set.
 - CVR and ESMM are excluded from this comparison because MTReclib's results table doesn't include them.
 
 ### Calibration
