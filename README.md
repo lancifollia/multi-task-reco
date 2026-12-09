@@ -11,7 +11,7 @@ This repository compares the performance and calibration of multi-task recommend
 
 ## Dataset
 
-The AliExpress-US dataset[1] is used. This dataset includes impression, click and conversion events from users' search result pages.
+The AliExpress-US dataset [1] is used. This dataset includes impression, click and conversion events from users' search result pages.
 
 Events with the same search_id come from the same search result page. This holds only within the training data or within the test data: the same search_id in both files doesn't mean the same search.
 
@@ -29,7 +29,7 @@ This repository uses the preprocessed data from [MTReclib](https://github.com/ea
 | CVR | 0.02409 | 0.02414 | 0.02358 | 0.02409 |
 | CTCVR | 0.00035 | 0.00035 | 0.00035 | 0.00052 | 
 
-- Since the AliExpress dataset has no validation set, I split off 10% of the training data by search_id (not by row), so no search_id apeears in both sets.
+- Since the AliExpress dataset has no validation set, I split off 10% of the training data by search_id (not by row), so no search_id appears in both sets.
     - The search_id list of the validation set is: [link](data/splits/us_validation_search_ids.txt).
 - There is a **test-period CTR shift**. The averaged CTR of training-data is about 1.45%, while test-set's is about 2.15%. There is no difference in CVR.
 - For more details about dataset, see [EDA notebook](notebooks/00_data_exploration.ipynb).
@@ -94,10 +94,10 @@ For CVR task evaluation, only clicked impressions are used (every conversion is 
 | **CVR: ESMM − SingleTaskMLP** | 0.015808 | 0.011642 | 0.020382 | **6.10** | **significant** |
 | **CTR x CVR: ESMM − SingleTaskMLP** | 0.00731 | 0.005025 | 0.009651 | **2.20** | **borderline** |
 
-- The bootstrap resamples test search_ids, so its interval reflects only test-set noise. Each model is also trained with 5 seeds, whose variance is much larger. The 95% confidence level threshold is about 2.3 (t-distribution, ~8 degrees of freedom). The verdict uses this threshold.
+- Significance rule: `z = difference / sqrt(SE_boot^2 + SE_seed^2)`, and a difference counts as significnat if z > 2.3 (95% level, t-distribution with ~8 degrees of freedom). The bootstrap interval alone covers only test-set noise; training with 5 seeds adds much more.
 - ESMM's CTCVR is 0.00731 higher than multiplying the separately trained CTR and CVR models (z ≈ 2.2 < 2.3). So this is inconclusive. By contrast, ESMM's CVR AUC on clicked impressions is clearly higher than the SingleTaskMLP (z ≈ 6.1 > 2.3).
 - The other comparisons show there are no significant differences.
-- More details: [bootstrap results](etc/bootstrap_result.md).
+- More details: [bootstrap results](etc/bootstrap_result.md)
 
 ### Reproduction of MTReclib's result (for AliExpress-US dataset)
 
@@ -137,6 +137,9 @@ uv sync
 
 # you can get the data from https://github.com/easezyc/Multitask-Recommendation-Library#datasets
 # set the preprocessed data to data/AliExpress_US/train.csv, test.csv
+
+# (optional) for precise reproducibility, set TRITON_DEFAULT_FP_FUSION to 1 
+export TRITON_DEFAULT_FP_FUSION=1
 
 # 5-seed runs (train models for 5 random seeds)
 sh scripts/run_all.sh
