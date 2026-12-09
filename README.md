@@ -94,7 +94,7 @@ For CVR task evaluation, only clicked impressions are used (every conversion is 
 | **CVR: ESMM − SingleTaskMLP** | 0.015808 | 0.011642 | 0.020382 | **6.10** | **significant** |
 | **CTR x CVR: ESMM − SingleTaskMLP** | 0.00731 | 0.005025 | 0.009651 | **2.20** | **borderline** |
 
-- Significance rule: `z = difference / sqrt(SE_boot^2 + SE_seed^2)`, and a difference counts as significnat if z > 2.3 (95% level, t-distribution with ~8 degrees of freedom). The bootstrap interval alone covers only test-set noise; training with 5 seeds adds much more.
+- Significance rule: `z = difference / sqrt(SE_boot^2 + SE_seed^2)`, and a difference counts as significant if z > 2.3 (95% level, t-distribution with ~8 degrees of freedom). The bootstrap interval alone covers only test-set noise; training with 5 seeds adds much more.
 - ESMM's CTCVR is 0.00731 higher than multiplying the separately trained CTR and CVR models (z ≈ 2.2 < 2.3). So this is inconclusive. By contrast, ESMM's CVR AUC on clicked impressions is clearly higher than the SingleTaskMLP (z ≈ 6.1 > 2.3).
 - The other comparisons show there are no significant differences.
 - More details: [bootstrap results](etc/bootstrap_result.md)
